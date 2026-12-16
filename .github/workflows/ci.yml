@@ -59,7 +59,7 @@ jobs:
           Write-Host "Built $($item.Name) ($([Math]::Round($item.Length / 1MB, 2)) MB)"
 
       - name: Upload CI Build Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: WinSmoothPro-ci-win-x64
           path: ./publish/win-x64/WinSmoothPro.exe
