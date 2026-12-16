@@ -108,8 +108,8 @@ jobs:
           Remove-Item "$stage/Assets/StoreIcon300x300.png" -ErrorAction SilentlyContinue
 
           $manifest = Get-Content "./msix/Package.appxmanifest" -Raw
-          $manifest = $manifest -replace 'Version="[^"]+"', "Version=`"$msixVer`""
-          Set-Content -Path "$stage/AppxManifest.xml" -Value $manifest -Encoding UTF8
+          $manifest = $manifest -creplace 'Version="[^"]+"', "Version=`"$msixVer`""
+          Set-Content -Path "$stage/AppxManifest.xml" -Value $manifest -Encoding utf8NoBOM
 
           $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Select-Object -Last 1
           if (-not $makeappx) {
