@@ -83,7 +83,8 @@ jobs:
             --self-contained false `
             -p:Version=${{ steps.meta.outputs.version }} `
             -p:PublishSingleFile=true `
-            -p:EnableCompressionInSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false `
+            -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
             -o ./publish/win-x64-lite
