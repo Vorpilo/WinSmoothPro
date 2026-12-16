@@ -15,6 +15,7 @@ namespace WinSmoothPro
     {
         private readonly DispatcherTimer _telemetryTimer;
         private readonly List<BrowserProfileInfo> _browsers;
+        private bool _isInitialized;
         private bool _isAdvancedMode;
         private bool _isBusy;
         private ScanReport? _lastScan;
@@ -25,6 +26,7 @@ namespace WinSmoothPro
         public MainWindow()
         {
             InitializeComponent();
+            _isInitialized = true;
             _browsers = CleanupEngine.DetectInstalledBrowsers();
             BtnProfiles.Content = $"Profiles: {_browsers.Count} detected";
 
@@ -121,27 +123,29 @@ namespace WinSmoothPro
 
         private void UpdateSelectedCount()
         {
+            if (!_isInitialized) return;
+
             int count = 0;
-            if (ChkKillApps.IsChecked == true) count++;
-            if (ChkNormalTemp.IsChecked == true) count++;
-            if (ChkBrowsers.IsChecked == true) count++;
+            if (ChkKillApps?.IsChecked == true) count++;
+            if (ChkNormalTemp?.IsChecked == true) count++;
+            if (ChkBrowsers?.IsChecked == true) count++;
 
             if (_isAdvancedMode)
             {
-                if (ChkDetailedSystem.IsChecked == true) count++;
-                if (ChkStandbyMemory.IsChecked == true) count++;
-                if (ChkShaderThumb.IsChecked == true) count++;
-                if (ChkDnsFlush.IsChecked == true) count++;
-                if (ChkRecycleBin.IsChecked == true) count++;
+                if (ChkDetailedSystem?.IsChecked == true) count++;
+                if (ChkStandbyMemory?.IsChecked == true) count++;
+                if (ChkShaderThumb?.IsChecked == true) count++;
+                if (ChkDnsFlush?.IsChecked == true) count++;
+                if (ChkRecycleBin?.IsChecked == true) count++;
             }
-            else if (ChkQuickRamDns.IsChecked == true)
+            else if (ChkQuickRamDns?.IsChecked == true)
             {
                 count++;
             }
 
-            TxtSelectedCount.Text = $"{count} selected";
-            BtnScan.IsEnabled = !_isBusy && count > 0;
-            BtnClean.IsEnabled = !_isBusy && count > 0;
+            if (TxtSelectedCount != null) TxtSelectedCount.Text = $"{count} selected";
+            if (BtnScan != null) BtnScan.IsEnabled = !_isBusy && count > 0;
+            if (BtnClean != null) BtnClean.IsEnabled = !_isBusy && count > 0;
         }
 
         private void SetBusy(bool busy, string statusLabel)
@@ -195,7 +199,7 @@ namespace WinSmoothPro
                     $"Save any open work before proceeding!\n\n" +
                     $"WinSmooth Pro will safely close {apps.Count} running user/background app(s) first:\n{appList}\n\n" +
                     $"Core Windows OS services remain 100% protected.\nContinue with cleanup?",
-                    "WinSmooth Pro v1.0.0 — Review & Confirm",
+                    "WinSmooth Pro v1.0.1 — Review & Confirm",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 

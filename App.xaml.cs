@@ -10,9 +10,10 @@ namespace WinSmoothPro
             base.OnStartup(e);
             DispatcherUnhandledException += (_, args) =>
             {
+                var root = args.Exception.InnerException ?? args.Exception;
                 MessageBox.Show(
-                    $"An unexpected error occurred:\n{args.Exception.Message}",
-                    "WinSmooth Pro v1.0.0",
+                    $"An unexpected error occurred:\n{root.Message}",
+                    "WinSmooth Pro v1.0.1",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 args.Handled = true;
