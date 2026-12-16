@@ -199,7 +199,7 @@ namespace WinSmoothPro
                     $"Save any open work before proceeding!\n\n" +
                     $"WinSmooth Pro will safely close {apps.Count} running user/background app(s) first:\n{appList}\n\n" +
                     $"Core Windows OS services remain 100% protected.\nContinue with cleanup?",
-                    "WinSmooth Pro v1.0.3 — Review & Confirm",
+                    "WinSmooth Pro v1.0.4 — Review & Confirm",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 
