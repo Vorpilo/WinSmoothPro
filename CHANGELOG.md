@@ -5,6 +5,12 @@ All notable changes to **WinSmooth Pro** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-17
+
+### Changed
+- **Ultra-Compact Lite EXE (`WinSmoothPro-v1.0.3-win-x64-lite.exe`):** Added framework-dependent single-file build (~0.3 MB) for users with .NET 8 Desktop Runtime installed.
+- **Size-Optimized Portable EXE & Microsoft Store MSIX:** Stripped debug symbols (`DebugType=none`), unused satellite cultures (`en`-only), and ICU globalization data (`InvariantGlobalization=true`), and switched MSIX to direct loose-file packaging for faster launch and smaller package size.
+
 ## [1.0.2] - 2026-12-17
 
 ### Added

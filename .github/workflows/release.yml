@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Version tag label (for manual dispatch builds)'
         required: false
-        default: 'v1.0.2'
+        default: 'v1.0.3'
 
 permissions:
   contents: write
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build, Package MSIX & Publish Release (win-x64)
+    name: Build Lite EXE, Portable EXE & Store MSIX (win-x64)
     runs-on: windows-latest
 
     steps:
@@ -48,7 +48,7 @@ jobs:
           } elseif ("${{ inputs.tag }}" -ne "") {
             $tag = "${{ inputs.tag }}"
           } else {
-            $tag = "v1.0.2"
+            $tag = "v1.0.3"
           }
           $cleanVersion = $tag.TrimStart('v')
           $msixVersion = "$cleanVersion.0"
@@ -73,9 +73,22 @@ jobs:
           "msix_version=$msixVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_artifact_signing=$($useArtifactSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion | ArtifactSigning: $useArtifactSigning | PfxSigning: $usePfxSigning)"
+          Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
 
-      - name: Publish Single-File Self-Contained Pro EXE (win-x64)
+      - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 8 Desktop Runtime)
+        run: |
+          dotnet publish WinSmoothPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o ./publish/win-x64-lite
+
+      - name: Publish Optimized Self-Contained Portable EXE (zero runtime required)
         run: |
           dotnet publish WinSmoothPro.csproj `
             -c Release `
@@ -85,25 +98,40 @@ jobs:
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=true `
-            -o ./publish/win-x64
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:SatelliteResourceLanguages=en `
+            -p:InvariantGlobalization=true `
+            -o ./publish/win-x64-portable
 
-      - name: Prepare Release Binary
-        shell: pwsh
+      - name: Publish Optimized Self-Contained Loose Layout for Store MSIX
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          New-Item -ItemType Directory -Force -Path "./release-assets" | Out-Null
-          Copy-Item "./publish/win-x64/WinSmoothPro.exe" "./release-assets/WinSmoothPro-$tag-win-x64.exe"
-          Copy-Item "./Assets/StoreIcon300x300.png" "./release-assets/StoreIcon300x300.png"
+          dotnet publish WinSmoothPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -p:PublishSingleFile=false `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:SatelliteResourceLanguages=en `
+            -p:InvariantGlobalization=true `
+            -o ./msix-stage
 
-      - name: Package Microsoft Store MSIX (win-x64)
+      - name: Prepare Release Assets & Package Microsoft Store MSIX
         shell: pwsh
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
           $msixVer = "${{ steps.meta.outputs.msix_version }}"
+          New-Item -ItemType Directory -Force -Path "./release-assets" | Out-Null
+
+          Copy-Item "./publish/win-x64-lite/WinSmoothPro.exe" "./release-assets/WinSmoothPro-$tag-win-x64-lite.exe"
+          Copy-Item "./publish/win-x64-portable/WinSmoothPro.exe" "./release-assets/WinSmoothPro-$tag-win-x64-portable.exe"
+          Copy-Item "./Assets/StoreIcon300x300.png" "./release-assets/StoreIcon300x300.png"
+
+          # Stage MSIX manifest & logo assets
           $stage = "./msix-stage"
           New-Item -ItemType Directory -Force -Path "$stage/Assets" | Out-Null
-
-          Copy-Item "./publish/win-x64/WinSmoothPro.exe" "$stage/WinSmoothPro.exe"
           Copy-Item "./Assets/*.png" "$stage/Assets/" -Force
           Remove-Item "$stage/Assets/StoreIcon300x300.png" -ErrorAction SilentlyContinue
 
@@ -119,7 +147,11 @@ jobs:
           & $makeappx.FullName pack /d $stage /p "./release-assets/WinSmoothPro-$tag-win-x64.msix" /o
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # Option 1: Microsoft Artifact Signing / Trusted Signing (OIDC — Recommended for direct EXE)
+          Get-ChildItem "./release-assets" | ForEach-Object {
+            Write-Host ("{0}: {1:N2} MB" -f $_.Name, ($_.Length / 1MB))
+          }
+
+      # Option 1: Microsoft Artifact Signing / Trusted Signing (OIDC)
       - name: Azure Login (OIDC for Microsoft Artifact Signing)
         if: steps.meta.outputs.use_artifact_signing == 'true'
         uses: azure/login@v2
@@ -128,7 +160,7 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Code Sign EXE & MSIX with Microsoft Artifact Signing
+      - name: Code Sign EXEs & MSIX with Microsoft Artifact Signing
         if: steps.meta.outputs.use_artifact_signing == 'true'
         uses: azure/artifact-signing-action@v2
         with:
@@ -142,32 +174,28 @@ jobs:
           timestamp-digest: SHA256
 
       # Option 2: Traditional PFX Certificate via GitHub Secrets (Fallback)
-      - name: Code Sign EXE with PFX Certificate
+      - name: Code Sign EXEs with PFX Certificate
         if: steps.meta.outputs.use_pfx_signing == 'true'
         shell: pwsh
         env:
           CERT_BASE64: ${{ secrets.CERT_BASE64 }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $exe = "./release-assets/WinSmoothPro-$tag-win-x64.exe"
           [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:CERT_BASE64))
           $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          & $signtool.FullName sign /fd SHA256 /f cert.pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $exe
+          Get-ChildItem "./release-assets/*.exe" | ForEach-Object {
+            & $signtool.FullName sign /fd SHA256 /f cert.pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+          }
           Remove-Item cert.pfx -Force
 
       - name: Generate SHA256 Checksums
         shell: pwsh
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $exe = "./release-assets/WinSmoothPro-$tag-win-x64.exe"
-          $msix = "./release-assets/WinSmoothPro-$tag-win-x64.msix"
-          $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash
-          $msixHash = (Get-FileHash $msix -Algorithm SHA256).Hash
-          @(
-            "$exeHash  WinSmoothPro-$tag-win-x64.exe"
-            "$msixHash  WinSmoothPro-$tag-win-x64.msix"
-          ) | Out-File -Encoding ascii "./release-assets/SHA256SUMS.txt"
+          $lines = Get-ChildItem "./release-assets/*" -Include *.exe,*.msix | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            "$hash  $($_.Name)"
+          }
+          $lines | Out-File -Encoding ascii "./release-assets/SHA256SUMS.txt"
           Get-Content "./release-assets/SHA256SUMS.txt"
 
       - name: Generate Build Provenance Attestation
