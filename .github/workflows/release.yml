@@ -1,0 +1,134 @@
+name: Build, Sign & Release WinSmooth Pro
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag label (for manual dispatch builds)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-and-release:
+    name: Build, Sign & Publish Pro EXE (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve Version Tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $tag = $env:GITHUB_REF_NAME
+          } elseif ("${{ inputs.tag }}" -ne "") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "v1.0.0"
+          }
+          $cleanVersion = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$cleanVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building WinSmooth Pro $tag (Assembly version: $cleanVersion)"
+
+      - name: Publish Single-File Self-Contained Pro EXE (win-x64)
+        run: |
+          dotnet publish WinSmoothPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o ./publish/win-x64
+
+      - name: Prepare Release Binary
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          New-Item -ItemType Directory -Force -Path "./release-assets" | Out-Null
+          Copy-Item "./publish/win-x64/WinSmoothPro.exe" "./release-assets/WinSmoothPro-$tag-win-x64.exe"
+
+      # Option 1: Microsoft Artifact Signing / Trusted Signing (OIDC — Recommended for EXE)
+      - name: Azure Login (OIDC for Microsoft Artifact Signing)
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.SIGNING_ENDPOINT != '' && vars.SIGNING_ACCOUNT_NAME != '' && vars.SIGNING_CERT_PROFILE != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Code Sign EXE with Microsoft Artifact Signing
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.SIGNING_ENDPOINT != '' && vars.SIGNING_ACCOUNT_NAME != '' && vars.SIGNING_CERT_PROFILE != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: ${{ vars.SIGNING_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}/release-assets
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      # Option 2: Traditional PFX Certificate via GitHub Secrets (Fallback)
+      - name: Code Sign EXE with PFX Certificate
+        if: ${{ secrets.AZURE_CLIENT_ID == '' && secrets.CERT_BASE64 != '' && secrets.CERT_PASSWORD != '' }}
+        shell: pwsh
+        env:
+          CERT_BASE64: ${{ secrets.CERT_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exe = "./release-assets/WinSmoothPro-$tag-win-x64.exe"
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:CERT_BASE64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f cert.pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $exe
+          Remove-Item cert.pfx -Force
+
+      - name: Generate SHA256 Checksum
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exe = "./release-assets/WinSmoothPro-$tag-win-x64.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$hash  WinSmoothPro-$tag-win-x64.exe" | Out-File -Encoding ascii "./release-assets/SHA256SUMS.txt"
+          Get-Content "./release-assets/SHA256SUMS.txt"
+
+      - name: Generate Build Provenance Attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: './release-assets/WinSmoothPro-*.exe'
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinSmoothPro-${{ steps.meta.outputs.tag }}-win-x64
+          path: ./release-assets/*
+          retention-days: 30
+
+      - name: Create GitHub Release (on Tag Push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "WinSmooth Pro ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            ./release-assets/WinSmoothPro-*.exe
+            ./release-assets/SHA256SUMS.txt

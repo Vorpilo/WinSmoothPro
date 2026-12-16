@@ -1,0 +1,66 @@
+name: CI — Build & Verify
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Build .NET 8 WPF (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore WinSmoothPro.csproj
+
+      - name: Build Release configuration
+        run: dotnet build WinSmoothPro.csproj -c Release --no-restore
+
+      - name: Publish Single-File Self-Contained Preview (win-x64)
+        run: |
+          dotnet publish WinSmoothPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o ./publish/win-x64
+
+      - name: Verify published executable exists
+        shell: pwsh
+        run: |
+          $exe = "./publish/win-x64/WinSmoothPro.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Error "Expected published binary not found at $exe"
+            exit 1
+          }
+          $item = Get-Item $exe
+          Write-Host "Built $($item.Name) ($([Math]::Round($item.Length / 1MB, 2)) MB)"
+
+      - name: Upload CI Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinSmoothPro-ci-win-x64
+          path: ./publish/win-x64/WinSmoothPro.exe
+          retention-days: 7

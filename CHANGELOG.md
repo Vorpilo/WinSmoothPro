@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to **WinSmooth Pro** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-17
+
+### Added
+- **Purple + Indigo WPF UI** built on .NET 8 (`net8.0-windows`) with Windows 10/11 Immersive Dark Title Bar (`DWMWA_USE_IMMERSIVE_DARK_MODE`) and Per-Monitor V2 DPI awareness.
+- **Standard & Advanced Cleanup Modes** with live RAM and C: drive telemetry refreshed every 2 seconds.
+- **Safe Pre-Clean Background App Shutdown** (`ProcessManager`) that gracefully closes non-essential user-session apps while strictly protecting core Windows OS services.
+- **All-Browser Cache Cleaner** (`CleanupEngine`) auto-detecting Chrome, Edge, Brave, Vivaldi, Opera, Opera GX, and Firefox profiles — cleaning caches only while keeping logins, cookies, and bookmarks untouched.
+- **Dual Windows Cleanup** supporting user/system Temp, CrashDumps, WER, Prefetch, SoftwareDistribution/DeliveryOptimization caches (when elevated), DirectX/NVIDIA shader caches, DNS flush, and Recycle Bin emptying.
+- **Native Standby Memory Cleaner** (`NativeMemoryEngine`) using standard Windows APIs (`EmptyWorkingSet` and `NtSetSystemInformation` `SystemMemoryListInformation`).
+- **Standard User (`asInvoker`) Manifest + 1-Click UAC Elevation** for clean SmartScreen behavior and optional Administrator-level kernel standby purge.
+- **Automated GitHub Actions CI & Release Pipeline** building self-contained `win-x64` single-file EXE, SHA-256 checksums, Build Provenance Attestation, and optional Microsoft Artifact Signing / PFX Code Signing.

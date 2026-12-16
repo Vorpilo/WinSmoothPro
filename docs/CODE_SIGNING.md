@@ -1,0 +1,53 @@
+# Code Signing Guide for WinSmooth Pro
+
+WinSmooth Pro ships with **zero-setup GitHub Build Provenance Attestation** and **SHA-256 checksums** (`SHA256SUMS.txt`) out of the box. To eliminate Windows SmartScreen "Unknown Publisher" warnings for end users, choose one of the three signing options below — all automated via GitHub Actions with **no local build required**.
+
+---
+
+## Option 1: Microsoft Store Distribution (Free Automatic Microsoft Signing)
+
+If you distribute WinSmooth Pro as an **MSIX** package through the **Microsoft Store**, Microsoft **automatically signs your package for free** with Microsoft's trusted Store certificate during certification — no paid code-signing certificate required.
+
+### How it works
+1. Register a developer account in [Microsoft Partner Center](https://partner.microsoft.com/dashboard).
+2. Create an app reservation for **WinSmooth Pro** and note your Store App ID.
+3. Package the published WPF output as an `.msix` / `.msixbundle` in GitHub Actions (using a temporary self-signed cert only for the build step; Microsoft strips it and re-signs with Microsoft's official certificate).
+4. Submit automatically via Partner Center API / `microsoft/msstore-submission-action` using Entra ID credentials stored in GitHub Secrets.
+
+> **Note:** Apps that perform kernel-level memory purging (`NtSetSystemInformation`) or close external processes may require `runFullTrust` capability declaration in `Package.appxmanifest` for Microsoft Store certification.
+
+---
+
+## Option 2: Microsoft Artifact Signing (Trusted Signing) in GitHub Actions (Recommended for Direct `.exe`)
+
+WinSmooth Pro's `.github/workflows/release.yml` already includes built-in support for **Microsoft Artifact Signing** (formerly *Azure Trusted Signing*) via `azure/artifact-signing-action@v2` using keyless **Azure OIDC**.
+
+### Setup Steps
+1. In the Azure Portal, create an **Artifact Signing Account** and complete Identity Validation.
+2. Create a **Public Trust Certificate Profile** under that account.
+3. Create a Microsoft Entra App Registration with a **Federated Credential** for your GitHub repository and assign it the **Trusted Signing Certificate Profile Signer** role.
+4. In your GitHub repository, go to **Settings → Secrets and variables → Actions**:
+   - Add **Repository Secrets**:
+     - `AZURE_CLIENT_ID`
+     - `AZURE_TENANT_ID`
+     - `AZURE_SUBSCRIPTION_ID`
+   - Add **Repository Variables**:
+     - `SIGNING_ENDPOINT` (e.g., `https://eus.codesigning.azure.net/`)
+     - `SIGNING_ACCOUNT_NAME`
+     - `SIGNING_CERT_PROFILE`
+5. Push a version tag (e.g. `v1.0.1`). GitHub Actions automatically builds, signs with Microsoft Artifact Signing, timestamps via `http://timestamp.acs.microsoft.com`, generates `SHA256SUMS.txt`, and publishes the GitHub Release.
+
+---
+
+## Option 3: Traditional OV / EV Code Signing Certificate (`.pfx`)
+
+If you already own a `.pfx` code-signing certificate:
+
+1. Convert your `.pfx` file to Base64:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("your-cert.pfx")) | Set-Clipboard
+   ```
+2. In your GitHub repository, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `CERT_BASE64`: The Base64 string of your `.pfx` file.
+   - `CERT_PASSWORD`: Your certificate password.
+3. Push a tag (e.g. `v1.0.1`). `release.yml` automatically detects the secrets, signs the `.exe` with `signtool.exe` (SHA-256 + DigiCert RFC 3161 timestamp), and deletes the temporary certificate immediately after signing.
