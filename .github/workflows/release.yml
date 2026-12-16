@@ -30,9 +30,18 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Resolve Version Tag
+      - name: Resolve Version Tag & Signing Configuration
         id: meta
         shell: pwsh
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          SIGNING_ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT_NAME: ${{ vars.SIGNING_ACCOUNT_NAME }}
+          SIGNING_CERT_PROFILE: ${{ vars.SIGNING_CERT_PROFILE }}
+          CERT_BASE64: ${{ secrets.CERT_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         run: |
           if ($env:GITHUB_REF_TYPE -eq "tag") {
             $tag = $env:GITHUB_REF_NAME
@@ -42,9 +51,27 @@ jobs:
             $tag = "v1.0.0"
           }
           $cleanVersion = $tag.TrimStart('v')
+
+          $useArtifactSigning = (
+            -not [string]::IsNullOrWhiteSpace($env:AZURE_CLIENT_ID) -and
+            -not [string]::IsNullOrWhiteSpace($env:AZURE_TENANT_ID) -and
+            -not [string]::IsNullOrWhiteSpace($env:AZURE_SUBSCRIPTION_ID) -and
+            -not [string]::IsNullOrWhiteSpace($env:SIGNING_ENDPOINT) -and
+            -not [string]::IsNullOrWhiteSpace($env:SIGNING_ACCOUNT_NAME) -and
+            -not [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PROFILE)
+          )
+
+          $usePfxSigning = (
+            -not $useArtifactSigning -and
+            -not [string]::IsNullOrWhiteSpace($env:CERT_BASE64) -and
+            -not [string]::IsNullOrWhiteSpace($env:CERT_PASSWORD)
+          )
+
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "version=$cleanVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Building WinSmooth Pro $tag (Assembly version: $cleanVersion)"
+          "use_artifact_signing=$($useArtifactSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | ArtifactSigning: $useArtifactSigning | PfxSigning: $usePfxSigning)"
 
       - name: Publish Single-File Self-Contained Pro EXE (win-x64)
         run: |
@@ -67,7 +94,7 @@ jobs:
 
       # Option 1: Microsoft Artifact Signing / Trusted Signing (OIDC — Recommended for EXE)
       - name: Azure Login (OIDC for Microsoft Artifact Signing)
-        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.SIGNING_ENDPOINT != '' && vars.SIGNING_ACCOUNT_NAME != '' && vars.SIGNING_CERT_PROFILE != '' }}
+        if: steps.meta.outputs.use_artifact_signing == 'true'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -75,7 +102,7 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Code Sign EXE with Microsoft Artifact Signing
-        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.SIGNING_ENDPOINT != '' && vars.SIGNING_ACCOUNT_NAME != '' && vars.SIGNING_CERT_PROFILE != '' }}
+        if: steps.meta.outputs.use_artifact_signing == 'true'
         uses: azure/artifact-signing-action@v2
         with:
           endpoint: ${{ vars.SIGNING_ENDPOINT }}
@@ -89,7 +116,7 @@ jobs:
 
       # Option 2: Traditional PFX Certificate via GitHub Secrets (Fallback)
       - name: Code Sign EXE with PFX Certificate
-        if: ${{ secrets.AZURE_CLIENT_ID == '' && secrets.CERT_BASE64 != '' && secrets.CERT_PASSWORD != '' }}
+        if: steps.meta.outputs.use_pfx_signing == 'true'
         shell: pwsh
         env:
           CERT_BASE64: ${{ secrets.CERT_BASE64 }}
