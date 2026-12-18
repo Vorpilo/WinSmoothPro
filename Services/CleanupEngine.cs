@@ -138,7 +138,7 @@ namespace WinSmoothPro.Services
             }
         }
 
-        private static IEnumerable<string> SafeGetDirectories(string path)
+        private static string[] SafeGetDirectories(string path)
         {
             try { return Directory.GetDirectories(path); }
             catch { return Array.Empty<string>(); }

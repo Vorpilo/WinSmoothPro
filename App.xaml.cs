@@ -13,7 +13,7 @@ namespace WinSmoothPro
                 var root = args.Exception.InnerException ?? args.Exception;
                 MessageBox.Show(
                     $"An unexpected error occurred:\n{root.Message}",
-                    "WinSmooth Pro v1.0.4",
+                    "WinSmooth Pro v1.1.0",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 args.Handled = true;

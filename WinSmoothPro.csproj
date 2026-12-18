@@ -12,9 +12,9 @@
     <ApplicationIcon>Assets\WinSmoothPro.ico</ApplicationIcon>
     <AssemblyName>WinSmoothPro</AssemblyName>
     <RootNamespace>WinSmoothPro</RootNamespace>
-    <Version>1.0.4</Version>
-    <AssemblyVersion>1.0.4.0</AssemblyVersion>
-    <FileVersion>1.0.4.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>WinSmooth Pro</Product>
     <Description>Compact Windows 10 &amp; 11 Performance &amp; Cleanup Utility</Description>
     <DebugType>none</DebugType>

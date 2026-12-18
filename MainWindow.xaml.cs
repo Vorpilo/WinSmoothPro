@@ -48,7 +48,7 @@ namespace WinSmoothPro
                 var hwnd = new WindowInteropHelper(this).Handle;
                 int dark = 1;
                 // DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (Windows 10 20H1+ & Windows 11)
-                DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                _ = DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
             }
             catch { }
         }
@@ -199,7 +199,7 @@ namespace WinSmoothPro
                     $"Save any open work before proceeding!\n\n" +
                     $"WinSmooth Pro will safely close {apps.Count} running user/background app(s) first:\n{appList}\n\n" +
                     $"Core Windows OS services remain 100% protected.\nContinue with cleanup?",
-                    "WinSmooth Pro v1.0.4 — Review & Confirm",
+                    "WinSmooth Pro v1.1.0 — Review & Confirm",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 

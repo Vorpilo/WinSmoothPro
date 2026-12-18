@@ -5,6 +5,13 @@ All notable changes to **WinSmooth Pro** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-18
+
+### Changed
+- **Upgraded to .NET 10.0 LTS (`net10.0-windows`)** for long-term Microsoft security support through November 2028, faster startup, and latest Windows 11 WPF improvements.
+- **Hardened Repository Security & Automation:** Enabled Dependabot Alerts, Automated Security Updates, Secret Scanning + Push Protection, CodeQL C# SAST (`security-extended`), Dependency Review, Roslyn `.NET` Analyzers, and Patch-Only Dependabot with conditional Auto-Merge.
+- **Zero-Warning Build:** Resolved Roslyn analyzer suggestions (`CA1859`, `CA1806`) and updated CodeQL Action to `v4`.
+
 ## [1.0.4] - 2026-12-17
 
 ### Fixed
