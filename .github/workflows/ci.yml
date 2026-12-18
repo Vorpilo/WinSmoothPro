@@ -18,22 +18,22 @@ concurrency:
 
 jobs:
   build-and-verify:
-    name: Build .NET 8 WPF (win-x64)
+    name: Build WPF (win-x64)
     runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup .NET 8 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore dependencies
         run: dotnet restore WinSmoothPro.csproj
 
-      - name: Build Release configuration
+      - name: Build Release configuration (with Roslyn Analyzers)
         run: dotnet build WinSmoothPro.csproj -c Release --no-restore
 
       - name: Publish Single-File Self-Contained Preview (win-x64)
