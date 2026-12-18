@@ -1,5 +1,6 @@
 # WinSmooth Pro
 
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it%20from%20Microsoft-0078D4?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NSCMGBHTMNJ)
 [![CI — Build & Verify](https://github.com/Vorpilo/WinSmoothPro/actions/workflows/ci.yml/badge.svg)](https://github.com/Vorpilo/WinSmoothPro/actions/workflows/ci.yml)
 [![Build, Sign & Release](https://github.com/Vorpilo/WinSmoothPro/actions/workflows/release.yml/badge.svg)](https://github.com/Vorpilo/WinSmoothPro/actions/workflows/release.yml)
 [![Release](https://img.shields.io/github/v/release/Vorpilo/WinSmoothPro?color=8B5CF6)](https://github.com/Vorpilo/WinSmoothPro/releases/latest)
@@ -25,15 +26,28 @@
 
 ---
 
-## Download & Verify
+## Download & Install
+
+### Option 1: Microsoft Store (Recommended — Officially Signed by Microsoft)
+
+Install the officially Microsoft-signed version with automatic updates and zero SmartScreen warnings:
+
+- **Microsoft Store Web:** [Get WinSmooth Pro on Microsoft Store](https://apps.microsoft.com/detail/9NSCMGBHTMNJ)
+- **Windows Terminal (`winget`):**
+  ```powershell
+  winget install 9NSCMGBHTMNJ
+  ```
+
+### Option 2: Direct Download from GitHub Releases
 
 1. Go to the [Latest Release](https://github.com/Vorpilo/WinSmoothPro/releases/latest).
-2. Download `WinSmoothPro-v1.0.0-win-x64.exe` and `SHA256SUMS.txt`.
-3. *(Recommended)* Verify the file integrity using the included sample script:
+2. Choose your preferred build:
+   - **`WinSmoothPro-v1.0.4-win-x64-lite.exe`** (~254 KB — ultra-compact, requires .NET 8 Desktop Runtime)
+   - **`WinSmoothPro-v1.0.4-win-x64-portable.exe`** (~63 MB — self-contained, zero runtime required)
+3. *(Recommended)* Verify the file integrity using `SHA256SUMS.txt` and the included sample script:
    ```powershell
-   .\samples\verify-checksum.ps1 -ExePath ".\WinSmoothPro-v1.0.0-win-x64.exe" -ChecksumFile ".\SHA256SUMS.txt"
+   .\samples\verify-checksum.ps1 -ExePath ".\WinSmoothPro-v1.0.4-win-x64-lite.exe" -ChecksumFile ".\SHA256SUMS.txt"
    ```
-4. Double-click `WinSmoothPro-v1.0.0-win-x64.exe` — no installation or .NET runtime required (self-contained single-file executable).
 
 ---
 
