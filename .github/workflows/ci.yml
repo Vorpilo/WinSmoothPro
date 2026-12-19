@@ -25,6 +25,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Lightweight Secret Scan
+        shell: pwsh
+        run: |
+          $patterns = @(
+            ('-----BEGIN ' + '(RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----'),
+            ('gh' + '[pousr]_[A-Za-z0-9_]{36,}'),
+            ('github_' + 'pat_[A-Za-z0-9_]{22,}'),
+            ('AK' + 'IA[0-9A-Z]{16}'),
+            ('AI' + 'za[0-9A-Za-z\-_]{35}')
+          )
+          $skipExt = @('.ico', '.png', '.jpg', '.jpeg', '.gif', '.exe', '.dll', '.pfx', '.msix', '.zip')
+          $hits = @()
+          foreach ($file in (git ls-files)) {
+            if (-not (Test-Path -LiteralPath $file)) { continue }
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if ($skipExt -contains $ext) { continue }
+            foreach ($pat in $patterns) {
+              $matchesFound = Select-String -LiteralPath $file -Pattern $pat -AllMatches -ErrorAction SilentlyContinue
+              foreach ($m in $matchesFound) {
+                $hits += "${file}:$($m.LineNumber)"
+              }
+            }
+          }
+          if ($hits.Count -gt 0) {
+            Write-Error ("Potential secret(s) detected at: " + ($hits -join ', '))
+            exit 1
+          }
+          Write-Host "Secret scan passed: no leaked credentials detected."
+
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
