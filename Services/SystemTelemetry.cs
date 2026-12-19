@@ -65,7 +65,8 @@ namespace WinSmoothPro.Services
 
             try
             {
-                var drive = new DriveInfo("C");
+                string systemRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+                var drive = new DriveInfo(systemRoot);
                 if (drive.IsReady)
                 {
                     totalDisk = drive.TotalSize;
@@ -78,7 +79,7 @@ namespace WinSmoothPro.Services
             }
             catch
             {
-                // Ignore if C: drive is temporarily inaccessible
+                // Ignore if the system drive is temporarily inaccessible
             }
 
             return new TelemetrySnapshot(totalRam, availRam, ramLoad, totalDisk, freeDisk, diskUsedPct);
