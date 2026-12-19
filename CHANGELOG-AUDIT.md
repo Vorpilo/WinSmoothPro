@@ -45,3 +45,43 @@ This document explains, in plain everyday language, the improvements made to **W
 - **Why this could be harmful:** Accidentally committing a secret to a public repository can expose accounts or signing credentials immediately.
 - **What changed & where:** Added a lightweight secret-scan step to `.github/workflows/ci.yml` that checks tracked text files for private keys and common API token formats before building. Also verified that `codeql.yml`, `dependabot.yml`, `dependabot-automerge.yml`, and `dependency-review.yml` are all clean and on current action versions.
 - **How it was confirmed:** Confirmed the secret scan, .NET 10 build, CodeQL security analysis, and Dependency Review checks all ran and passed on GitHub Actions.
+
+## Build checks on every push
+
+The build previously missed pushes to branches other than main. Its tools could change without a review. In `.github/workflows/ci.yml`, the build now runs on every push and uses exact release commits for checkout, .NET setup and artifact upload. This helps catch broken builds before a pull request opens.
+
+I checked the three commit IDs against the official release tags. Both Windows builds passed on 623f6d9, including the executable check.
+
+## Avoid counting the same folder twice
+
+When Windows and the user share a temporary folder, the scan could report more space than cleanup could free. Repeated browser profiles had the same problem. `Services/CleanupEngine.cs` now visits each matching folder once during scans and cleanup.
+
+`tests/CleanupTests.cs` checks repeated paths, disabled profiles, scan totals and a sample cache file. The test uses a temporary folder. The separate test project runs in `.github/workflows/ci.yml`, and `WinSmoothPro.csproj` excludes test source from the app. Results are pending on GitHub.
+
+## Not fixed
+
+A full review of the other workflows and direct tests of process shutdown are pending.
+
+## Remaining risks
+
+A successful build alone cannot confirm that cleanup works safely on a real Windows machine. Security alert reports have not been verified.
+
+## Audit checkpoint on the maintenance branch
+
+The Windows build and cleanup tests passed in run 50473678696. CodeQL passed in 50473677439. Dependency review passed in 50473677452. Added the tests folder to NuGet updates so its packages are checked too.
+
+Short scans of current files can miss older credentials. The full history scan in `.github/workflows/history.yml` passed on 6a33ab3. It checks the scanner checksum and suppresses matching values. The three available alert lists reported zero open alerts.
+
+Floating action tags could change builds unexpectedly. Pinned actions by commit in `.github/workflows/codeql.yml`, `.github/workflows/dependabot-automerge.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/release.yml`. The weekly workflow in `.github/workflows/tool-updates.yml` checks Gitleaks and the .NET LTS channel against official releases and proposes updates to `.github/tools/`. The comparison runs on this PR. Publishing an update PR requires repository support and is restricted to the default branch outside pull requests.
+
+## Dependabot merge checks
+
+An update could request merging before the builds finished. `.github/workflows/dependabot-automerge.yml` checks the PR author and update type, waits for the required workflows on the exact commit, and leaves larger updates open. It never runs code from the proposed change. A push test checks the decision with successful, missing, unfinished, skipped and failed results. The actual merge path needs a real eligible bot PR and remains unverified. No repository settings were changed.
+
+### Not fixed
+
+Review outstanding language-specific checks, runtime coverage, branch rules for automatic updates, accessibility and release evidence before merging.
+
+### Remaining risks
+
+Test process shutdown, high DPI, keyboard use, sustained CPU and memory use on Windows 10 and 11. Signing and publication were not exercised. A clean scan cannot rule out past disclosure. The weekly proposal step and release-only steps have not been run.

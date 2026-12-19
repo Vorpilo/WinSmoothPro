@@ -2,8 +2,6 @@ name: CI — Build & Verify
 
 on:
   push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -23,7 +21,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Lightweight Secret Scan
         shell: pwsh
@@ -54,16 +52,27 @@ jobs:
           }
           Write-Host "Secret scan passed: no leaked credentials detected."
 
-      - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v6
+      - name: Read the selected .NET LTS channel
+        id: sdk
+        shell: pwsh
+        run: |
+          $channel = (Get-Content -Raw .github/tools/dotnet.txt).Trim()
+          if ($channel -notmatch '^\d+\.\d+\.x$') { throw "Invalid SDK channel" }
+          "version=$channel" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET LTS SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: ${{ steps.sdk.outputs.version }}
 
       - name: Restore dependencies
         run: dotnet restore WinSmoothPro.csproj
 
       - name: Build Release configuration (with Roslyn Analyzers)
         run: dotnet build WinSmoothPro.csproj -c Release --no-restore
+
+      - name: Test folder counting and browser cache scans
+        run: dotnet run --project tests/WinSmoothPro.Tests.csproj -c Release
 
       - name: Publish Single-File Self-Contained Preview (win-x64)
         run: |
@@ -88,7 +97,7 @@ jobs:
           Write-Host "Built $($item.Name) ($([Math]::Round($item.Length / 1MB, 2)) MB)"
 
       - name: Upload CI Build Artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: WinSmoothPro-ci-win-x64
           path: ./publish/win-x64/WinSmoothPro.exe

@@ -1,33 +1,23 @@
 version: 2
 updates:
-  # Patch-only & security updates for GitHub Actions (prevents noisy major/minor PRs)
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
     labels:
       - "dependencies"
       - "ci"
 
-  # Patch-only & security updates for NuGet packages (if any are added in the future)
   - package-ecosystem: "nuget"
-    directory: "/"
+    directories:
+      - "/"
+      - "/tests"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
     labels:
       - "dependencies"
       - "dotnet"
