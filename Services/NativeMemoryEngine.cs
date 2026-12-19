@@ -26,8 +26,9 @@ namespace WinSmoothPro.Services
 
         private const uint TOKEN_ADJUST_PRIVILEGES = 0x0020;
         private const uint TOKEN_QUERY = 0x0008;
+        private const uint SE_PRIVILEGE_DISABLED = 0x00000000;
         private const uint SE_PRIVILEGE_ENABLED = 0x00000002;
-        private const uint PROCESS_QUERY_INFORMATION = 0x0400;
+        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint PROCESS_SET_QUOTA = 0x0100;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -80,9 +81,10 @@ namespace WinSmoothPro.Services
             ref int systemInformation,
             int systemInformationLength);
 
-        private static bool EnablePrivilege(string privilegeName)
+        private static bool SetPrivilege(string privilegeName, bool enable)
         {
-            if (!OpenProcessToken(Process.GetCurrentProcess().Handle, TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out IntPtr token))
+            using var currentProcess = Process.GetCurrentProcess();
+            if (!OpenProcessToken(currentProcess.Handle, TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out IntPtr token))
             {
                 return false;
             }
@@ -98,7 +100,7 @@ namespace WinSmoothPro.Services
                 {
                     PrivilegeCount = 1,
                     Luid = luid,
-                    Attributes = SE_PRIVILEGE_ENABLED
+                    Attributes = enable ? SE_PRIVILEGE_ENABLED : SE_PRIVILEGE_DISABLED
                 };
 
                 return AdjustTokenPrivileges(token, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero) &&
@@ -123,7 +125,7 @@ namespace WinSmoothPro.Services
                     try
                     {
                         if (proc.Id <= 4 || proc.Id == selfPid) continue;
-                        IntPtr handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, false, proc.Id);
+                        IntPtr handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA, false, proc.Id);
                         if (handle != IntPtr.Zero)
                         {
                             try
@@ -149,10 +151,12 @@ namespace WinSmoothPro.Services
                 bool standbyOk = false;
                 if (includeStandbyPurge && SystemTelemetry.IsAdministrator())
                 {
+                    bool profileEnabled = false;
+                    bool quotaEnabled = false;
                     try
                     {
-                        EnablePrivilege("SeProfileSingleProcessPrivilege");
-                        EnablePrivilege("SeIncreaseQuotaPrivilege");
+                        profileEnabled = SetPrivilege("SeProfileSingleProcessPrivilege", enable: true);
+                        quotaEnabled = SetPrivilege("SeIncreaseQuotaPrivilege", enable: true);
 
                         int[] commands =
                         {
@@ -176,6 +180,17 @@ namespace WinSmoothPro.Services
                     catch
                     {
                         standbyOk = false;
+                    }
+                    finally
+                    {
+                        if (quotaEnabled)
+                        {
+                            SetPrivilege("SeIncreaseQuotaPrivilege", enable: false);
+                        }
+                        if (profileEnabled)
+                        {
+                            SetPrivilege("SeProfileSingleProcessPrivilege", enable: false);
+                        }
                     }
                 }
 
