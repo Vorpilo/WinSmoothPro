@@ -45,3 +45,17 @@ This document explains, in plain everyday language, the improvements made to **W
 - **Why this could be harmful:** Accidentally committing a secret to a public repository can expose accounts or signing credentials immediately.
 - **What changed & where:** Added a lightweight secret-scan step to `.github/workflows/ci.yml` that checks tracked text files for private keys and common API token formats before building. Also verified that `codeql.yml`, `dependabot.yml`, `dependabot-automerge.yml`, and `dependency-review.yml` are all clean and on current action versions.
 - **How it was confirmed:** Confirmed the secret scan, .NET 10 build, CodeQL security analysis, and Dependency Review checks all ran and passed on GitHub Actions.
+
+## Build checks on every push
+
+The build previously missed pushes to branches other than main. Its tools could change without a review. In `.github/workflows/ci.yml`, the build now runs on every push and uses exact release commits for checkout, .NET setup and artifact upload. This helps catch broken builds before a pull request opens.
+
+I checked the three commit IDs against the official release tags. The Windows build and the existing executable check still need confirmation on GitHub Actions.
+
+## Not fixed
+
+Core behavior tests and a full review of the other workflows are pending.
+
+## Remaining risks
+
+A successful build alone cannot confirm that cleanup works safely on a real Windows machine. Security alert reports have not been verified.
