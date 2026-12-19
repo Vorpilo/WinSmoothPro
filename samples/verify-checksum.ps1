@@ -27,12 +27,14 @@ if (-not (Test-Path $ChecksumFile)) {
 $exeName = Split-Path -Leaf $ExePath
 $actualHash = (Get-FileHash -Path $ExePath -Algorithm SHA256).Hash.ToUpperInvariant()
 
-$expectedLine = Get-Content -Path $ChecksumFile | Where-Object { $_ -match [regex]::Escape($exeName) } | Select-Object -First 1
+$escapedName = [regex]::Escape($exeName)
+$pattern = "^[0-9A-Fa-f]{64}\s+$escapedName$"
+$expectedLine = Get-Content -Path $ChecksumFile | Where-Object { $_.Trim() -match $pattern } | Select-Object -First 1
 if (-not $expectedLine) {
-    throw "No checksum entry found for '$exeName' in $ChecksumFile"
+    throw "No valid SHA-256 checksum entry found for '$exeName' in $ChecksumFile"
 }
 
-$expectedHash = ($expectedLine -split '\s+')[0].Trim().ToUpperInvariant()
+$expectedHash = ($expectedLine.Trim() -split '\s+')[0].ToUpperInvariant()
 
 Write-Host "File:     $exeName"
 Write-Host "Expected: $expectedHash"
