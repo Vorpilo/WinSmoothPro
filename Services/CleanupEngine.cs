@@ -57,7 +57,7 @@ namespace WinSmoothPro.Services
 
         private static readonly string[] ChromiumCacheSubdirs =
         {
-            @"Cache\Cache_Data", "Cache", "Code Cache", "GPUCache", "ShaderCache", @"Service Worker\CacheStorage"
+            "Cache", "Code Cache", "GPUCache", "ShaderCache", @"Service Worker\CacheStorage"
         };
 
         public static List<BrowserProfileInfo> DetectInstalledBrowsers()
@@ -81,7 +81,8 @@ namespace WinSmoothPro.Services
         {
             string userTemp = Path.GetTempPath();
             if (!string.IsNullOrWhiteSpace(userTemp)) yield return userTemp;
-            yield return @"C:\Windows\Temp";
+            string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            if (!string.IsNullOrWhiteSpace(winDir)) yield return Path.Combine(winDir, "Temp");
         }
 
         private static IEnumerable<string> GetDetailedSystemFolders()
@@ -92,9 +93,13 @@ namespace WinSmoothPro.Services
 
             if (SystemTelemetry.IsAdministrator())
             {
-                yield return @"C:\Windows\Prefetch";
-                yield return @"C:\Windows\SoftwareDistribution\Download";
-                yield return @"C:\Windows\SoftwareDistribution\DeliveryOptimization\Cache";
+                string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                if (!string.IsNullOrWhiteSpace(winDir))
+                {
+                    yield return Path.Combine(winDir, "Prefetch");
+                    yield return Path.Combine(winDir, @"SoftwareDistribution\Download");
+                    yield return Path.Combine(winDir, @"SoftwareDistribution\DeliveryOptimization\Cache");
+                }
             }
         }
 
@@ -144,25 +149,48 @@ namespace WinSmoothPro.Services
             catch { return Array.Empty<string>(); }
         }
 
+        private static bool IsReparsePoint(string path)
+        {
+            try
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private static readonly EnumerationOptions SafeEnumOpts = new()
+        {
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = true
+        };
+
         private static long MeasureDirectorySize(string dir)
         {
-            if (!Directory.Exists(dir)) return 0;
+            if (!Directory.Exists(dir) || IsReparsePoint(dir)) return 0;
             long total = 0;
-            var stack = new Stack<string>();
-            stack.Push(dir);
+            var stack = new Stack<(string path, int depth)>();
+            stack.Push((dir, 0));
 
             while (stack.Count > 0)
             {
-                string current = stack.Pop();
+                var (current, depth) = stack.Pop();
+                if (depth > 32 || IsReparsePoint(current)) continue;
                 try
                 {
-                    foreach (var file in Directory.EnumerateFiles(current))
+                    foreach (var file in Directory.EnumerateFiles(current, "*", SafeEnumOpts))
                     {
-                        try { total += new FileInfo(file).Length; } catch { }
+                        try
+                        {
+                            if (!IsReparsePoint(file)) total += new FileInfo(file).Length;
+                        }
+                        catch { }
                     }
-                    foreach (var sub in Directory.EnumerateDirectories(current))
+                    foreach (var sub in Directory.EnumerateDirectories(current, "*", SafeEnumOpts))
                     {
-                        stack.Push(sub);
+                        if (!IsReparsePoint(sub)) stack.Push((sub, depth + 1));
                     }
                 }
                 catch { }
@@ -170,36 +198,56 @@ namespace WinSmoothPro.Services
             return total;
         }
 
-        private static (long bytesFreed, int filesDeleted) CleanDirectoryContents(string dir)
+        private static (long bytesFreed, int filesDeleted) CleanDirectoryContents(string rootDir)
         {
-            if (!Directory.Exists(dir)) return (0, 0);
+            if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir)) return (0, 0);
             long freed = 0;
             int deleted = 0;
 
-            try
-            {
-                foreach (var file in Directory.EnumerateFiles(dir))
-                {
-                    try
-                    {
-                        long len = new FileInfo(file).Length;
-                        File.SetAttributes(file, FileAttributes.Normal);
-                        File.Delete(file);
-                        freed += len;
-                        deleted++;
-                    }
-                    catch { /* Locked by Windows/apps — safely skipped */ }
-                }
+            var walk = new Stack<(string path, int depth)>();
+            var dirsToRemove = new Stack<string>();
+            walk.Push((rootDir, 0));
 
-                foreach (var sub in Directory.EnumerateDirectories(dir))
+            while (walk.Count > 0)
+            {
+                var (current, depth) = walk.Pop();
+                if (depth > 32 || IsReparsePoint(current)) continue;
+
+                try
                 {
-                    var (subBytes, subFiles) = CleanDirectoryContents(sub);
-                    freed += subBytes;
-                    deleted += subFiles;
-                    try { Directory.Delete(sub, false); } catch { }
+                    foreach (var file in Directory.EnumerateFiles(current, "*", SafeEnumOpts))
+                    {
+                        try
+                        {
+                            if (IsReparsePoint(file)) continue;
+                            long len = new FileInfo(file).Length;
+                            File.SetAttributes(file, FileAttributes.Normal);
+                            File.Delete(file);
+                            freed += len;
+                            deleted++;
+                        }
+                        catch { /* Locked by Windows/apps — safely skipped */ }
+                    }
+
+                    foreach (var sub in Directory.EnumerateDirectories(current, "*", SafeEnumOpts))
+                    {
+                        if (IsReparsePoint(sub)) continue;
+                        walk.Push((sub, depth + 1));
+                        dirsToRemove.Push(sub);
+                    }
                 }
+                catch { }
             }
-            catch { }
+
+            while (dirsToRemove.Count > 0)
+            {
+                string sub = dirsToRemove.Pop();
+                try
+                {
+                    if (!IsReparsePoint(sub)) Directory.Delete(sub, false);
+                }
+                catch { }
+            }
 
             return (freed, deleted);
         }
@@ -307,15 +355,19 @@ namespace WinSmoothPro.Services
             if (opts.FlushDns)
             {
                 progress?.Report((86, "Flushing Windows DNS resolver cache..."));
-                dnsFlushed = await RunHiddenToolAsync("ipconfig.exe", "/flushdns");
+                string ipconfigPath = Path.Combine(Environment.SystemDirectory, "ipconfig.exe");
+                dnsFlushed = await RunHiddenToolAsync(ipconfigPath, "/flushdns");
             }
 
             bool recycleEmptied = false;
             if (opts.EmptyRecycleBin)
             {
                 progress?.Report((90, "Emptying Windows Recycle Bin..."));
-                uint hr = SHEmptyRecycleBin(IntPtr.Zero, null, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);
-                recycleEmptied = hr == 0;
+                recycleEmptied = await Task.Run(() =>
+                {
+                    uint hr = SHEmptyRecycleBin(IntPtr.Zero, null, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);
+                    return hr == 0 || hr == 0x8000FFFF;
+                });
             }
 
             MemoryCleanResult? memRes = null;
@@ -342,7 +394,11 @@ namespace WinSmoothPro.Services
                     };
                     using var proc = Process.Start(psi);
                     if (proc == null) return false;
-                    proc.WaitForExit(15000);
+                    if (!proc.WaitForExit(15000))
+                    {
+                        try { proc.Kill(); } catch { }
+                        return false;
+                    }
                     return proc.ExitCode == 0;
                 }
                 catch

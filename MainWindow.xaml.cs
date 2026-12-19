@@ -151,13 +151,26 @@ namespace WinSmoothPro
         private void SetBusy(bool busy, string statusLabel)
         {
             _isBusy = busy;
-            BtnScan.IsEnabled = !busy;
-            BtnClean.IsEnabled = !busy;
             BtnQuickStandby.IsEnabled = !busy;
             BtnTabStandard.IsEnabled = !busy;
             BtnTabAdvanced.IsEnabled = !busy;
             PanelProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             TxtStatusBadge.Text = statusLabel;
+            if (busy)
+            {
+                BtnScan.IsEnabled = false;
+                BtnClean.IsEnabled = false;
+            }
+            else
+            {
+                UpdateSelectedCount();
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _telemetryTimer.Stop();
+            base.OnClosed(e);
         }
 
         private async void BtnScan_Click(object sender, RoutedEventArgs e)
@@ -172,16 +185,21 @@ namespace WinSmoothPro
                 TxtProgressStep.Text = p.msg;
             });
 
-            _lastScan = await CleanupEngine.ScanAsync(BuildOptions(), progress);
-            SetBusy(false, "Scan Ready");
-
-            TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(_lastScan.TotalBytes);
-            TxtPreviewDesc.Text = "Estimated reclaimable space. Nothing has been deleted yet.";
-            TxtPreviewDetails.Text =
-                $"• Windows Temp: {SystemTelemetry.FormatBytes(_lastScan.NormalTempBytes)}\n" +
-                $"• Browser Caches: {SystemTelemetry.FormatBytes(_lastScan.BrowserCacheBytes)}\n" +
-                $"• System / Shader: {SystemTelemetry.FormatBytes(_lastScan.DetailedSystemBytes + _lastScan.ShaderThumbBytes)}\n" +
-                $"• Background Apps to Close: {_lastScan.RunningUserApps.Count}";
+            try
+            {
+                _lastScan = await CleanupEngine.ScanAsync(BuildOptions(), progress);
+                TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(_lastScan.TotalBytes);
+                TxtPreviewDesc.Text = "Estimated reclaimable space. Nothing has been deleted yet.";
+                TxtPreviewDetails.Text =
+                    $"• Windows Temp: {SystemTelemetry.FormatBytes(_lastScan.NormalTempBytes)}\n" +
+                    $"• Browser Caches: {SystemTelemetry.FormatBytes(_lastScan.BrowserCacheBytes)}\n" +
+                    $"• System / Shader: {SystemTelemetry.FormatBytes(_lastScan.DetailedSystemBytes + _lastScan.ShaderThumbBytes)}\n" +
+                    $"• Background Apps to Close: {_lastScan.RunningUserApps.Count}";
+            }
+            finally
+            {
+                SetBusy(false, "Scan Ready");
+            }
         }
 
         private async void BtnClean_Click(object sender, RoutedEventArgs e)
@@ -191,7 +209,7 @@ namespace WinSmoothPro
 
             if (opts.KillBackgroundApps)
             {
-                var apps = _lastScan?.RunningUserApps ?? ProcessManager.GetRunningUserAppNames();
+                var apps = ProcessManager.GetRunningUserAppNames();
                 string appList = apps.Count > 0 ? string.Join(", ", apps.Take(10)) : "None detected";
                 if (apps.Count > 10) appList += $" (+{apps.Count - 10} more)";
 
@@ -214,21 +232,29 @@ namespace WinSmoothPro
                 TxtProgressStep.Text = p.msg;
             });
 
-            var report = await CleanupEngine.ExecuteCleanAsync(opts, progress);
-            RefreshTelemetry();
-            SetBusy(false, "Peace Mode Active");
+            try
+            {
+                var report = await CleanupEngine.ExecuteCleanAsync(opts, progress);
+                _lastScan = null;
+                RefreshTelemetry();
 
-            string ramLine = report.MemoryResult != null
-                ? $"• RAM Reclaimed: {SystemTelemetry.FormatBytes(report.MemoryResult.BytesReclaimed)} ({report.MemoryResult.RamLoadBefore}% -> {report.MemoryResult.RamLoadAfter}%)"
-                : "• RAM Optimization: Skipped";
+                string ramLine = report.MemoryResult != null
+                    ? $"• RAM Reclaimed: {SystemTelemetry.FormatBytes(report.MemoryResult.BytesReclaimed)} ({report.MemoryResult.RamLoadBefore}% -> {report.MemoryResult.RamLoadAfter}%)"
+                    : "• RAM Optimization: Skipped";
 
-            TxtPreviewTitle.Text = "System Optimized!";
-            TxtPreviewDesc.Text = "Windows is clean and running smoothly.";
-            TxtPreviewDetails.Text =
-                $"• Junk Freed: {SystemTelemetry.FormatBytes(report.TotalBytesFreed)} ({report.FilesDeleted} files)\n" +
-                $"• Background Apps Closed: {report.AppsClosed}\n" +
-                $"{ramLine}\n" +
-                $"• DNS Cache: {(report.DnsFlushed ? "Flushed" : "Skipped")}";
+                TxtPreviewTitle.Text = "System Optimized!";
+                TxtPreviewDesc.Text = "Windows is clean and running smoothly.";
+                TxtPreviewDetails.Text =
+                    $"• Junk Freed: {SystemTelemetry.FormatBytes(report.TotalBytesFreed)} ({report.FilesDeleted} files)\n" +
+                    $"• Background Apps Closed: {report.AppsClosed}\n" +
+                    $"{ramLine}\n" +
+                    $"• DNS Cache: {(report.DnsFlushed ? "Flushed" : "Skipped")}\n" +
+                    $"• Recycle Bin: {(report.RecycleBinEmptied ? "Emptied" : "Skipped")}";
+            }
+            finally
+            {
+                SetBusy(false, "Peace Mode Active");
+            }
         }
 
         private async void BtnQuickStandby_Click(object sender, RoutedEventArgs e)
@@ -239,17 +265,23 @@ namespace WinSmoothPro
             TxtProgressPct.Text = "65%";
             TxtProgressStep.Text = "Running Standby Memory Cleaner...";
 
-            var res = await NativeMemoryEngine.CleanMemoryAsync(includeStandbyPurge: true);
-            RefreshTelemetry();
-            SetBusy(false, "RAM Cleaned");
+            try
+            {
+                var res = await NativeMemoryEngine.CleanMemoryAsync(includeStandbyPurge: true);
+                RefreshTelemetry();
 
-            TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(res.BytesReclaimed);
-            TxtPreviewDesc.Text = res.KernelStandbyPurged
-                ? "Standby Memory List & idle working sets purged cleanly."
-                : "Idle working sets trimmed (Elevate to Admin for kernel Standby List purge).";
-            TxtPreviewDetails.Text =
-                $"• Processes Trimmed: {res.ProcessesTrimmed}\n" +
-                $"• RAM Load: {res.RamLoadBefore}% -> {res.RamLoadAfter}%";
+                TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(res.BytesReclaimed);
+                TxtPreviewDesc.Text = res.KernelStandbyPurged
+                    ? "Standby Memory List & idle working sets purged cleanly."
+                    : "Idle working sets trimmed (Elevate to Admin for kernel Standby List purge).";
+                TxtPreviewDetails.Text =
+                    $"• Processes Trimmed: {res.ProcessesTrimmed}\n" +
+                    $"• RAM Load: {res.RamLoadBefore}% -> {res.RamLoadAfter}%";
+            }
+            finally
+            {
+                SetBusy(false, "RAM Cleaned");
+            }
         }
 
         private void BtnAdminBadge_Click(object sender, RoutedEventArgs e)
@@ -258,12 +290,15 @@ namespace WinSmoothPro
             {
                 string? exePath = Environment.ProcessPath;
                 if (string.IsNullOrEmpty(exePath)) return;
-                Process.Start(new ProcessStartInfo(exePath)
+                using var proc = Process.Start(new ProcessStartInfo(exePath)
                 {
                     UseShellExecute = true,
                     Verb = "runas"
                 });
-                Application.Current.Shutdown();
+                if (proc != null)
+                {
+                    Application.Current.Shutdown();
+                }
             }
             catch
             {
