@@ -34,6 +34,7 @@ jobs:
         id: meta
         shell: pwsh
         env:
+          INPUT_TAG: ${{ inputs.tag }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -45,11 +46,17 @@ jobs:
         run: |
           if ($env:GITHUB_REF_TYPE -eq "tag") {
             $tag = $env:GITHUB_REF_NAME
-          } elseif ("${{ inputs.tag }}" -ne "") {
-            $tag = "${{ inputs.tag }}"
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $tag = $env:INPUT_TAG.Trim()
           } else {
             $tag = "v1.0.3"
           }
+
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            Write-Error "Invalid tag format '$tag'. Expected semantic version tag like v1.2.3."
+            exit 1
+          }
+
           $cleanVersion = $tag.TrimStart('v')
           $msixVersion = "$cleanVersion.0"
 
@@ -75,7 +82,7 @@ jobs:
           "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
 
-      - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 8 Desktop Runtime)
+      - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 10 Desktop Runtime)
         run: |
           dotnet publish WinSmoothPro.csproj `
             -c Release `
@@ -121,9 +128,12 @@ jobs:
 
       - name: Prepare Release Assets & Package Microsoft Store MSIX
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          MSIX_VERSION: ${{ steps.meta.outputs.msix_version }}
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $msixVer = "${{ steps.meta.outputs.msix_version }}"
+          $tag = $env:RELEASE_TAG
+          $msixVer = $env:MSIX_VERSION
           New-Item -ItemType Directory -Force -Path "./release-assets" | Out-Null
 
           Copy-Item "./publish/win-x64-lite/WinSmoothPro.exe" "./release-assets/WinSmoothPro-$tag-win-x64-lite.exe"
@@ -186,12 +196,27 @@ jobs:
           CERT_BASE64: ${{ secrets.CERT_BASE64 }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         run: |
-          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:CERT_BASE64))
-          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          Get-ChildItem "./release-assets/*.exe" | ForEach-Object {
-            & $signtool.FullName sign /fd SHA256 /f cert.pfx /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+          $certPath = "cert.pfx"
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CERT_BASE64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+            if (-not $signtool) {
+              Write-Error "Windows SDK signtool.exe not found on runner."
+              exit 1
+            }
+            Get-ChildItem "./release-assets/*.exe" | ForEach-Object {
+              & $signtool.FullName sign /fd SHA256 /f $certPath /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+              if ($LASTEXITCODE -ne 0) {
+                Write-Error "signtool.exe failed for $($_.Name) with exit code $LASTEXITCODE"
+                exit $LASTEXITCODE
+              }
+            }
           }
-          Remove-Item cert.pfx -Force
+          finally {
+            if (Test-Path $certPath) {
+              Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+            }
+          }
 
       - name: Generate SHA256 Checksums
         shell: pwsh
