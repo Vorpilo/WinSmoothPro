@@ -77,7 +77,14 @@ namespace WinSmoothPro.Services
             return candidates.Where(b => Directory.Exists(b.BasePath)).ToList();
         }
 
-        private static IEnumerable<string> GetNormalTempFolders()
+        private static IEnumerable<string> GetNormalTempFolders() =>
+            UniqueFolders(EnumerateTempFolders());
+
+        public static IEnumerable<string> UniqueFolders(IEnumerable<string> folders) =>
+            folders.Select(folder => Path.TrimEndingDirectorySeparator(folder))
+                   .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        private static IEnumerable<string> EnumerateTempFolders()
         {
             string userTemp = Path.GetTempPath();
             if (!string.IsNullOrWhiteSpace(userTemp)) yield return userTemp;
@@ -110,7 +117,10 @@ namespace WinSmoothPro.Services
             yield return Path.Combine(localApp, @"NVIDIA\DXCache");
         }
 
-        private static IEnumerable<string> GetBrowserCacheFolders(IEnumerable<BrowserProfileInfo> browsers)
+        private static IEnumerable<string> GetBrowserCacheFolders(IEnumerable<BrowserProfileInfo> browsers) =>
+            UniqueFolders(EnumerateBrowserCacheFolders(browsers));
+
+        private static IEnumerable<string> EnumerateBrowserCacheFolders(IEnumerable<BrowserProfileInfo> browsers)
         {
             foreach (var b in browsers.Where(x => x.Enabled && Directory.Exists(x.BasePath)))
             {

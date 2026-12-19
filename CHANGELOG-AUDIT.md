@@ -50,11 +50,17 @@ This document explains, in plain everyday language, the improvements made to **W
 
 The build previously missed pushes to branches other than main. Its tools could change without a review. In `.github/workflows/ci.yml`, the build now runs on every push and uses exact release commits for checkout, .NET setup and artifact upload. This helps catch broken builds before a pull request opens.
 
-I checked the three commit IDs against the official release tags. The Windows build and the existing executable check still need confirmation on GitHub Actions.
+I checked the three commit IDs against the official release tags. Both Windows builds passed on 623f6d9, including the executable check.
+
+## Avoid counting the same folder twice
+
+When Windows and the user share a temporary folder, the scan could report more space than cleanup could free. Repeated browser profiles had the same problem. `Services/CleanupEngine.cs` now visits each matching folder once during scans and cleanup.
+
+`tests/CleanupTests.cs` checks repeated paths, disabled profiles, scan totals and a sample cache file. The test uses a temporary folder. The separate test project runs in `.github/workflows/ci.yml`, and `WinSmoothPro.csproj` excludes test source from the app. Results are pending on GitHub.
 
 ## Not fixed
 
-Core behavior tests and a full review of the other workflows are pending.
+A full review of the other workflows and direct tests of process shutdown are pending.
 
 ## Remaining risks
 

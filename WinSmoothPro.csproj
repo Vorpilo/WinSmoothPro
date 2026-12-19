@@ -30,6 +30,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
     <Resource Include="Assets\WinSmoothPro.ico" />
   </ItemGroup>
 
