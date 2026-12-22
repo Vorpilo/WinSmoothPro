@@ -71,6 +71,9 @@ public static partial class CleanupEngine
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool DnsFlushResolverCache();
 
+    // Newer temp files may belong to a running installer or an unfinished task.
+    private static readonly TimeSpan TempMinimumAge = TimeSpan.FromHours(24);
+
     private static readonly string[] ChromiumCacheSubdirs =
     [
         "Cache", "Code Cache", "GPUCache", "ShaderCache", @"Service Worker\CacheStorage"
@@ -230,7 +233,11 @@ public static partial class CleanupEngine
         }
     }
 
-    private static long MeasureDirectorySize(string dir, CancellationToken cancellationToken)
+    // Creation time matters too: unpacked files can keep an old modified time.
+    private static bool IsNewerThan(FileSystemInfo item, DateTime? cutoffUtc) =>
+        cutoffUtc is DateTime cutoff && (item.CreationTimeUtc > cutoff || item.LastWriteTimeUtc > cutoff);
+
+    public static long MeasureDirectorySize(string dir, DateTime? cutoffUtc, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(dir) || IsReparsePoint(dir))
         {
@@ -259,7 +266,11 @@ public static partial class CleanupEngine
                     {
                         if (!IsReparsePoint(file))
                         {
-                            total += new FileInfo(file).Length;
+                            var info = new FileInfo(file);
+                            if (!IsNewerThan(info, cutoffUtc))
+                            {
+                                total += info.Length;
+                            }
                         }
                     }
                     catch
@@ -290,7 +301,7 @@ public static partial class CleanupEngine
         return total;
     }
 
-    private static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems) CleanDirectoryContents(string rootDir, CancellationToken cancellationToken)
+    public static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems) CleanDirectoryContents(string rootDir, DateTime? cutoffUtc, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir))
         {
@@ -328,7 +339,13 @@ public static partial class CleanupEngine
                             continue;
                         }
 
-                        long len = new FileInfo(file).Length;
+                        var info = new FileInfo(file);
+                        if (IsNewerThan(info, cutoffUtc))
+                        {
+                            continue;
+                        }
+
+                        long len = info.Length;
                         if ((attrs & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
                         {
                             File.SetAttributes(file, FileAttributes.Normal);
@@ -377,7 +394,12 @@ public static partial class CleanupEngine
                     }
 
                     walk.Push((sub, depth + 1));
-                    dirsToRemove.Push(sub);
+
+                    // Read the age now: deleting files inside changes the folder's modified time.
+                    if (!IsNewerThan(new DirectoryInfo(sub), cutoffUtc))
+                    {
+                        dirsToRemove.Push(sub);
+                    }
                 }
             }
             catch (OperationCanceledException)
@@ -427,7 +449,8 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((38, "Scanning %TEMP% and Windows\\Temp..."));
-                tempBytes = GetNormalTempFolders().Sum(folder => MeasureDirectorySize(folder, cancellationToken));
+                DateTime cutoffUtc = DateTime.UtcNow - TempMinimumAge;
+                tempBytes = GetNormalTempFolders().Sum(folder => MeasureDirectorySize(folder, cutoffUtc, cancellationToken));
             }
 
             long browserBytes = 0;
@@ -435,7 +458,7 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((64, "Inspecting all detected browser caches..."));
-                browserBytes = GetBrowserCacheFolders(opts.Browsers).Sum(folder => MeasureDirectorySize(folder, cancellationToken));
+                browserBytes = GetBrowserCacheFolders(opts.Browsers).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
             long sysBytes = 0;
@@ -443,7 +466,7 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((84, "Measuring system crash & error caches..."));
-                sysBytes = GetSystemCacheFolders(opts).Sum(folder => MeasureDirectorySize(folder, cancellationToken));
+                sysBytes = GetSystemCacheFolders(opts).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
             long shaderBytes = 0;
@@ -451,7 +474,7 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((95, "Checking DirectX shader & thumbnail caches..."));
-                shaderBytes = GetShaderAndThumbFolders().Sum(folder => MeasureDirectorySize(folder, cancellationToken));
+                shaderBytes = GetShaderAndThumbFolders().Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
             progress?.Report((100, "Scan complete."));
@@ -496,9 +519,10 @@ public static partial class CleanupEngine
                 int opFiles = 0;
                 int opSkipped = 0;
                 progress?.Report((35, "Cleaning %TEMP% & Windows\\Temp..."));
+                DateTime cutoffUtc = DateTime.UtcNow - TempMinimumAge;
                 foreach (string folder in GetNormalTempFolders())
                 {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, cancellationToken);
+                    var (b, f, s, items) = CleanDirectoryContents(folder, cutoffUtc, cancellationToken);
                     totalFreed += b;
                     totalFiles += f;
                     totalSkipped += s;
@@ -520,7 +544,7 @@ public static partial class CleanupEngine
                 progress?.Report((55, "Cleaning all internet browser caches..."));
                 foreach (string folder in GetBrowserCacheFolders(opts.Browsers))
                 {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, cancellationToken);
+                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
                     totalFreed += b;
                     totalFiles += f;
                     totalSkipped += s;
@@ -542,7 +566,7 @@ public static partial class CleanupEngine
                 progress?.Report((72, "Cleaning detailed Windows system caches..."));
                 foreach (string folder in GetSystemCacheFolders(opts))
                 {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, cancellationToken);
+                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
                     totalFreed += b;
                     totalFiles += f;
                     totalSkipped += s;
@@ -564,7 +588,7 @@ public static partial class CleanupEngine
                 progress?.Report((80, "Cleaning DirectX shader cache..."));
                 foreach (string folder in GetShaderAndThumbFolders())
                 {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, cancellationToken);
+                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
                     totalFreed += b;
                     totalFiles += f;
                     totalSkipped += s;
