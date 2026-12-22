@@ -185,6 +185,45 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void TempCleanupKeepsNewFilesAndRemovesOldOnes()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var token = TestContext.Current.CancellationToken;
+            DateTime old = DateTime.UtcNow.AddDays(-2);
+            DateTime cutoff = DateTime.UtcNow.AddHours(-24);
+
+            string oldDir = root.CreateSubdirectory("old").FullName;
+            string oldFile = Path.Combine(oldDir, "old.tmp");
+            File.WriteAllBytes(oldFile, [1, 2, 3]);
+            File.SetCreationTimeUtc(oldFile, old);
+            File.SetLastWriteTimeUtc(oldFile, old);
+            Directory.SetCreationTimeUtc(oldDir, old);
+            Directory.SetLastWriteTimeUtc(oldDir, old);
+
+            string newFile = Path.Combine(root.FullName, "new.tmp");
+            File.WriteAllBytes(newFile, [4, 5]);
+            string newDir = root.CreateSubdirectory("new-empty").FullName;
+
+            Assert.Equal(3L, CleanupEngine.MeasureDirectorySize(root.FullName, cutoff, token));
+
+            var result = CleanupEngine.CleanDirectoryContents(root.FullName, cutoff, token);
+
+            Assert.Equal(3L, result.bytesFreed);
+            Assert.Equal(1, result.filesDeleted);
+            Assert.Equal(0, result.filesSkipped);
+            Assert.False(Directory.Exists(oldDir));
+            Assert.True(File.Exists(newFile));
+            Assert.True(Directory.Exists(newDir));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void BoundedLogBufferKeepsOnlyLatestLines()
     {
         var buffer = new BoundedLogBuffer(maxLines: 3);
