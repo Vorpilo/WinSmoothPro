@@ -409,7 +409,7 @@ public partial class MainWindow : Window, IDisposable
                 }
 
                 prompt.Append("\nCore Windows OS services remain protected.\nContinue with cleanup?");
-                confirmed = ThemedDialog.Confirm(this, "WinSmooth Pro v1.2.0 — Review & Confirm", prompt.ToString());
+                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", prompt.ToString());
             }
             finally
             {
@@ -590,7 +590,7 @@ public partial class MainWindow : Window, IDisposable
         ThemedDialog.ShowInfo(
             this,
             "About WinSmooth Pro",
-            $"WinSmooth Pro v1.2.0 ({edition})\n" +
+            $"{AppInfo.DisplayName} ({edition})\n" +
             "Built on .NET 10.0 LTS (WPF) for Windows 10 & 11\n\n" +
             "Copyright (C) 2026 Vorpilo\n\n" +
             "This program comes with ABSOLUTELY NO WARRANTY. It is free software under the GNU GPL v3.\n\n" +

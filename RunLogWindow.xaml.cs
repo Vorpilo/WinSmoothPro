@@ -75,7 +75,7 @@ public partial class RunLogWindow : Window
     {
         try
         {
-            ThemedDialog.ShowWarning(this, "WinSmooth Pro v1.2.0", message);
+            ThemedDialog.ShowWarning(this, AppInfo.DisplayName, message);
         }
         catch
         {
