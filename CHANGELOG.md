@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - Prefetch and Windows Update caches moved to a separate Advanced option that is off by default and asks for confirmation.
+- Temporary folder cleanup now keeps files and folders created or changed in the last 24 hours.
 
 ## [1.2.0] - 2026-12-22
 
