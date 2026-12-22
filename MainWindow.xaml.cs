@@ -192,6 +192,8 @@ public partial class MainWindow : Window, IDisposable
     private void SwitchMode(bool advanced)
     {
         _isAdvancedMode = advanced;
+        BtnTabStandard.Tag = advanced ? "Tab" : "Selected";
+        BtnTabAdvanced.Tag = advanced ? "Selected" : "Tab";
         PanelAdvancedOptions.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
         CardPrivacy.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
         ChkQuickRamDns.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
