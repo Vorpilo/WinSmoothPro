@@ -186,7 +186,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkQuickRamDns" AutomationProperties.Name="Quick RAM and DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -197,8 +197,25 @@
                                                   Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="Quick RAM &amp; DNS refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="Trims idle working sets and flushes Windows DNS cache natively." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Quick DNS refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Flushes the Windows DNS cache." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
+                                <CheckBox x:Name="ChkQuickRam" AutomationProperties.Name="Quick memory trim" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M13,2 L4,14 H11 L10,22 L20,10 H13 Z"
+                                                  Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Quick memory trim" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Optional. Frees memory for a moment; apps may reload it and feel slower." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </CheckBox>
@@ -251,7 +268,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkStandbyMemory" AutomationProperties.Name="Memory cleaner" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkStandbyMemory" AutomationProperties.Name="Memory cleaner" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>

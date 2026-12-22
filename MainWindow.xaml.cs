@@ -199,7 +199,8 @@ public partial class MainWindow : Window, IDisposable
         BtnTabAdvanced.Tag = advanced ? "Selected" : "Tab";
         PanelAdvancedOptions.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
         CardPrivacy.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
-        ChkQuickRamDns.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
+        ChkQuickDns.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
+        ChkQuickRam.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
         BtnQuickStandby.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
 
         TxtLeftTitle.Text = advanced ? "Advanced cleanup" : "Routine cleanup";
@@ -235,10 +236,10 @@ public partial class MainWindow : Window, IDisposable
             CleanBrowsers: ChkBrowsers.IsChecked == true,
             CleanDetailedSystem: _isAdvancedMode && ChkDetailedSystem.IsChecked == true,
             CleanShaderAndThumbnails: _isAdvancedMode && ChkShaderThumb.IsChecked == true,
-            FlushDns: _isAdvancedMode ? (ChkDnsFlush.IsChecked == true) : (ChkQuickRamDns.IsChecked == true),
+            FlushDns: _isAdvancedMode ? (ChkDnsFlush.IsChecked == true) : (ChkQuickDns.IsChecked == true),
             EmptyRecycleBin: _isAdvancedMode && ChkRecycleBin.IsChecked == true,
             RunStandbyMemoryCleaner: _isAdvancedMode && ChkStandbyMemory.IsChecked == true,
-            QuickRamTrimOnly: !_isAdvancedMode && ChkQuickRamDns.IsChecked == true,
+            QuickRamTrimOnly: !_isAdvancedMode && ChkQuickRam.IsChecked == true,
             Browsers: _browsers,
             CleanProtectedCaches: _isAdvancedMode && ChkProtectedCaches.IsChecked == true);
     }
@@ -264,9 +265,10 @@ public partial class MainWindow : Window, IDisposable
             if (ChkDnsFlush?.IsChecked == true) count++;
             if (ChkRecycleBin?.IsChecked == true) count++;
         }
-        else if (ChkQuickRamDns?.IsChecked == true)
+        else
         {
-            count++;
+            if (ChkQuickDns?.IsChecked == true) count++;
+            if (ChkQuickRam?.IsChecked == true) count++;
         }
 
         if (TxtSelectedCount is not null) TxtSelectedCount.Text = $"{count} selected";
@@ -691,7 +693,7 @@ public partial class MainWindow : Window, IDisposable
         ChkBrowsers.IsChecked = true;
         ChkDetailedSystem.IsChecked = true;
         ChkProtectedCaches.IsChecked = false;
-        ChkStandbyMemory.IsChecked = true;
+        ChkStandbyMemory.IsChecked = false;
         ChkShaderThumb.IsChecked = false;
         ChkDnsFlush.IsChecked = true;
         ChkRecycleBin.IsChecked = false;

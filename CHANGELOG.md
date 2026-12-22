@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Memory trimming is now off by default, and Standard mode has separate DNS and memory options.
 - "Select all" no longer ticks Prefetch and Windows Update caches, and cleaning them is blocked while Windows installs updates.
 - Prefetch and Windows Update caches moved to a separate Advanced option that is off by default and asks for confirmation.
 - Temporary folder cleanup now keeps files and folders created or changed in the last 24 hours.
