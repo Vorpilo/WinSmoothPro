@@ -229,7 +229,24 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Detailed system file cleanup" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="Prefetch, CrashDumps, Error Reporting (WER) &amp; Windows Update download cache." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="CrashDumps and Windows Error Reporting (WER) caches." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+
+                                    <CheckBox x:Name="ChkProtectedCaches" AutomationProperties.Name="Prefetch and Windows Update cache" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8 Z M19.4,13 A7.5,7.5 0 0,0 19.4,11 L21.4,9.5 L19.4,6 L17.1,7 A7.5,7.5 0 0,0 15.3,6 L15,3.5 H11 L10.7,6 A7.5,7.5 0 0,0 8.9,7 L6.6,6 L4.6,9.5 L6.6,11 A7.5,7.5 0 0,0 6.6,13 L4.6,14.5 L6.6,18 L8.9,17 A7.5,7.5 0 0,0 10.7,18 L11,20.5 H15 L15.3,18 A7.5,7.5 0 0,0 17.1,17 L19.4,18 L21.4,14.5 Z"
+                                                      Stroke="{DynamicResource IconGlyphSecondaryBrush}" StrokeThickness="1.4" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Prefetch &amp; Windows Update cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock x:Name="TxtProtectedCachesDesc" Text="Optional. Apps may start slower for a while, and updates may download again. Do not use during an update." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>

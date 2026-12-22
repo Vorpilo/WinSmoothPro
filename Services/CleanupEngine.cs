@@ -27,7 +27,8 @@ public sealed record CleanupOptions(
     bool EmptyRecycleBin,
     bool RunStandbyMemoryCleaner,
     bool QuickRamTrimOnly,
-    List<BrowserProfileInfo> Browsers);
+    List<BrowserProfileInfo> Browsers,
+    bool CleanProtectedCaches = false);
 
 public sealed record ScanReport(
     long NormalTempBytes,
@@ -132,12 +133,23 @@ public static partial class CleanupEngine
         }
     }
 
+    public static IEnumerable<string> GetSystemCacheFolders(CleanupOptions opts)
+    {
+        ArgumentNullException.ThrowIfNull(opts);
+        IEnumerable<string> detailed = opts.CleanDetailedSystem ? GetDetailedSystemFolders() : [];
+        IEnumerable<string> protectedCaches = opts.CleanProtectedCaches ? GetProtectedCacheFolders() : [];
+        return detailed.Concat(protectedCaches);
+    }
+
     private static IEnumerable<string> GetDetailedSystemFolders()
     {
         string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         yield return Path.Combine(localApp, "CrashDumps");
         yield return Path.Combine(localApp, @"Microsoft\Windows\WER");
+    }
 
+    private static IEnumerable<string> GetProtectedCacheFolders()
+    {
         if (!AppRuntime.IsStoreEdition && SystemTelemetry.IsAdministrator())
         {
             string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -427,11 +439,11 @@ public static partial class CleanupEngine
             }
 
             long sysBytes = 0;
-            if (opts.CleanDetailedSystem)
+            if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((84, "Measuring system crash & error caches..."));
-                sysBytes = GetDetailedSystemFolders().Sum(folder => MeasureDirectorySize(folder, cancellationToken));
+                sysBytes = GetSystemCacheFolders(opts).Sum(folder => MeasureDirectorySize(folder, cancellationToken));
             }
 
             long shaderBytes = 0;
@@ -521,14 +533,14 @@ public static partial class CleanupEngine
                 operations.Add(new CleanupOperationResult("Browser Cache", opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
             }
 
-            if (opts.CleanDetailedSystem)
+            if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var operationTimer = Stopwatch.StartNew();
                 int opFiles = 0;
                 int opSkipped = 0;
                 progress?.Report((72, "Cleaning detailed Windows system caches..."));
-                foreach (string folder in GetDetailedSystemFolders())
+                foreach (string folder in GetSystemCacheFolders(opts))
                 {
                     var (b, f, s, items) = CleanDirectoryContents(folder, cancellationToken);
                     totalFreed += b;

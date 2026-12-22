@@ -141,6 +141,18 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void DetailedCleanupAloneLeavesProtectedCachesOut()
+    {
+        var options = new CleanupOptions(false, false, false, true, false, false, false, false, false, []);
+
+        var folders = CleanupEngine.GetSystemCacheFolders(options).ToList();
+
+        Assert.False(options.CleanProtectedCaches);
+        Assert.DoesNotContain(folders, f => f.Contains("Prefetch", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(folders, f => f.Contains("SoftwareDistribution", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void DiagnosticLogRedactsUsernamesOnAnyDrive()
     {
         Assert.Equal(@"C:\Users\<user>\AppData\Local\Temp\a.tmp",
