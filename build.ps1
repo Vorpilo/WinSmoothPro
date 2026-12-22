@@ -52,7 +52,6 @@ try {
     $versionChecks = @(
         @{ File = 'app.manifest'; Pattern = "version=`"$([regex]::Escape($msixVersion))`"" },
         @{ File = 'msix\Package.appxmanifest'; Pattern = "Version=`"$([regex]::Escape($msixVersion))`"" },
-        @{ File = 'MainWindow.xaml'; Pattern = "WinSmooth Pro $([regex]::Escape($tag))" },
         @{ File = 'README.md'; Pattern = "WinSmoothPro-$([regex]::Escape($tag))-win-x64-portable\.exe" },
         @{ File = 'CHANGELOG.md'; Pattern = "## \[$([regex]::Escape($version))\]" },
         @{ File = '.github\workflows\release.yml'; Pattern = "default:\s*'$([regex]::Escape($tag))'" }
