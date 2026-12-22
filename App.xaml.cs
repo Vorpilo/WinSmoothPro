@@ -17,7 +17,7 @@ public partial class App : Application
             {
                 string message = FormatUnexpectedErrorMessage(args.Exception);
                 Window? owner = MainWindow is { IsLoaded: true } ? MainWindow : null;
-                ThemedDialog.ShowWarning(owner, "WinSmooth Pro v1.2.0", message);
+                ThemedDialog.ShowWarning(owner, AppInfo.DisplayName, message);
             }
             catch
             {
