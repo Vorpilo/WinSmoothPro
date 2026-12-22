@@ -523,15 +523,14 @@ public static partial class CleanupEngine
 
         await Task.Run(() =>
         {
-            if (opts.CleanNormalTemp)
+            void CleanGroup(string name, int percent, string message, IEnumerable<string> folders, DateTime? cutoffUtc = null)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var operationTimer = Stopwatch.StartNew();
                 int opFiles = 0;
                 int opSkipped = 0;
-                progress?.Report((35, "Cleaning %TEMP% & Windows\\Temp..."));
-                DateTime cutoffUtc = DateTime.UtcNow - TempMinimumAge;
-                foreach (string folder in GetNormalTempFolders())
+                progress?.Report((percent, message));
+                foreach (string folder in folders)
                 {
                     var (b, f, s, items) = CleanDirectoryContents(folder, cutoffUtc, cancellationToken);
                     totalFreed += b;
@@ -543,73 +542,27 @@ public static partial class CleanupEngine
                 }
 
                 operationTimer.Stop();
-                operations.Add(new CleanupOperationResult("Windows Temp", opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+                operations.Add(new CleanupOperationResult(name, opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+            }
+
+            if (opts.CleanNormalTemp)
+            {
+                CleanGroup("Windows Temp", 35, "Cleaning %TEMP% & Windows\\Temp...", GetNormalTempFolders(), DateTime.UtcNow - TempMinimumAge);
             }
 
             if (opts.CleanBrowsers)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var operationTimer = Stopwatch.StartNew();
-                int opFiles = 0;
-                int opSkipped = 0;
-                progress?.Report((55, "Cleaning all internet browser caches..."));
-                foreach (string folder in GetBrowserCacheFolders(opts.Browsers))
-                {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
-                    totalFreed += b;
-                    totalFiles += f;
-                    totalSkipped += s;
-                    opFiles += f;
-                    opSkipped += s;
-                    skippedItems.AddRange(items);
-                }
-
-                operationTimer.Stop();
-                operations.Add(new CleanupOperationResult("Browser Cache", opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+                CleanGroup("Browser Cache", 55, "Cleaning all internet browser caches...", GetBrowserCacheFolders(opts.Browsers));
             }
 
             if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var operationTimer = Stopwatch.StartNew();
-                int opFiles = 0;
-                int opSkipped = 0;
-                progress?.Report((72, "Cleaning detailed Windows system caches..."));
-                foreach (string folder in GetSystemCacheFolders(opts))
-                {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
-                    totalFreed += b;
-                    totalFiles += f;
-                    totalSkipped += s;
-                    opFiles += f;
-                    opSkipped += s;
-                    skippedItems.AddRange(items);
-                }
-
-                operationTimer.Stop();
-                operations.Add(new CleanupOperationResult("Detailed System Cache", opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+                CleanGroup("Detailed System Cache", 72, "Cleaning detailed Windows system caches...", GetSystemCacheFolders(opts));
             }
 
             if (opts.CleanShaderAndThumbnails)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var operationTimer = Stopwatch.StartNew();
-                int opFiles = 0;
-                int opSkipped = 0;
-                progress?.Report((80, "Cleaning DirectX shader cache..."));
-                foreach (string folder in GetShaderAndThumbFolders())
-                {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, null, cancellationToken);
-                    totalFreed += b;
-                    totalFiles += f;
-                    totalSkipped += s;
-                    opFiles += f;
-                    opSkipped += s;
-                    skippedItems.AddRange(items);
-                }
-
-                operationTimer.Stop();
-                operations.Add(new CleanupOperationResult("Shader Cache", opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+                CleanGroup("Shader Cache", 80, "Cleaning DirectX shader cache...", GetShaderAndThumbFolders());
             }
         }, cancellationToken).ConfigureAwait(false);
 
