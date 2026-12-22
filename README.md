@@ -16,7 +16,7 @@
 - **Responsive Async Engine:** Scans, cleanups, graceful app closures, and memory trims run off the UI thread with `Esc` cancel support and automatic telemetry pause (`0%` CPU) when minimized.
 - **Standard & Advanced Modes:**
   - **Standard:** `%TEMP%`, `%SystemRoot%\Temp`, browser caches, quick working-set trim, and native DNS cache flush.
-  - **Advanced:** Adds CrashDumps, Windows Error Reporting (WER), DirectX/NVIDIA shader caches, Recycle Bin, and (when elevated in desktop EXEs) Prefetch, Windows Update caches, and kernel Standby List purging.
+  - **Advanced:** Adds CrashDumps, Windows Error Reporting (WER), DirectX/NVIDIA shader caches, Recycle Bin, and (when elevated in desktop EXEs) kernel Standby List purging, plus Prefetch and Windows Update caches as a separate option that is off by default.
 - **Safe App & Browser Handling:** Gracefully closes visible user apps while shielding Session 0 and core Windows services; clears browser caches only (**Chrome, Edge, Brave, Vivaldi, Opera, Opera GX, Firefox**) without touching passwords, cookies, or bookmarks.
 - **Native Windows APIs & Store Isolation:** Uses `EmptyWorkingSet` and `dnsapi.dll!DnsFlushResolverCache` directly (no hidden `ipconfig.exe` child processes). Microsoft Store MSIX builds (`-p:StoreEdition=true`) compile out UAC self-elevation and kernel standby purging completely.
 

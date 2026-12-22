@@ -102,7 +102,8 @@ public partial class MainWindow : Window, IDisposable
             BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "AccentLavenderBrush");
             BtnAdminBadge.IsEnabled = false;
             BtnAdminBadge.ToolTip = "Microsoft Store edition runs with standard user privileges.";
-            TxtDetailedSystemDesc.Text = "CrashDumps and Windows Error Reporting (WER) caches.";
+            ChkProtectedCaches.IsChecked = false;
+            ChkProtectedCaches.Visibility = Visibility.Collapsed;
             TxtStandbyTitle.Text = "Working Set Memory Cleaner";
             TxtStandbyDesc.Text = "Trims idle process working sets cleanly (kernel Standby List purge is disabled in Store mode).";
             BtnQuickStandby.Content = "Trim Idle Working Sets (1-Click)";
@@ -120,6 +121,8 @@ public partial class MainWindow : Window, IDisposable
             BtnAdminBadge.Content = "Standard User (Elevate)";
             BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "StatusWarnTextBrush");
             BtnAdminBadge.IsEnabled = true;
+            ChkProtectedCaches.IsEnabled = false;
+            TxtProtectedCachesDesc.Text = "Requires Administrator mode.";
         }
     }
 
@@ -236,7 +239,8 @@ public partial class MainWindow : Window, IDisposable
             EmptyRecycleBin: _isAdvancedMode && ChkRecycleBin.IsChecked == true,
             RunStandbyMemoryCleaner: _isAdvancedMode && ChkStandbyMemory.IsChecked == true,
             QuickRamTrimOnly: !_isAdvancedMode && ChkQuickRamDns.IsChecked == true,
-            Browsers: _browsers);
+            Browsers: _browsers,
+            CleanProtectedCaches: _isAdvancedMode && ChkProtectedCaches.IsChecked == true);
     }
 
     private void UpdateSelectedCount()
@@ -254,6 +258,7 @@ public partial class MainWindow : Window, IDisposable
         if (_isAdvancedMode)
         {
             if (ChkDetailedSystem?.IsChecked == true) count++;
+            if (ChkProtectedCaches?.IsChecked == true) count++;
             if (ChkStandbyMemory?.IsChecked == true) count++;
             if (ChkShaderThumb?.IsChecked == true) count++;
             if (ChkDnsFlush?.IsChecked == true) count++;
@@ -372,7 +377,7 @@ public partial class MainWindow : Window, IDisposable
 
         CleanupOptions opts = BuildOptions();
 
-        if (opts.KillBackgroundApps || opts.EmptyRecycleBin)
+        if (opts.KillBackgroundApps || opts.EmptyRecycleBin || opts.CleanProtectedCaches)
         {
             _isConfirming = true;
             UpdateSelectedCount();
@@ -396,6 +401,11 @@ public partial class MainWindow : Window, IDisposable
                 if (opts.EmptyRecycleBin)
                 {
                     prompt.AppendLine("• Recycle Bin: Items in the Recycle Bin will be permanently deleted across all drives.");
+                }
+
+                if (opts.CleanProtectedCaches)
+                {
+                    prompt.AppendLine("• Prefetch & Windows Update cache: Apps may start slower for a while and updates may download again. Do not continue while Windows is updating.");
                 }
 
                 prompt.Append("\nCore Windows OS services remain protected.\nContinue with cleanup?");
@@ -646,6 +656,7 @@ public partial class MainWindow : Window, IDisposable
         ChkNormalTemp.IsChecked = true;
         ChkBrowsers.IsChecked = true;
         ChkDetailedSystem.IsChecked = true;
+        ChkProtectedCaches.IsChecked = ChkProtectedCaches.IsEnabled;
         ChkStandbyMemory.IsChecked = true;
         ChkShaderThumb.IsChecked = true;
         ChkDnsFlush.IsChecked = true;
@@ -659,6 +670,7 @@ public partial class MainWindow : Window, IDisposable
         ChkNormalTemp.IsChecked = false;
         ChkBrowsers.IsChecked = false;
         ChkDetailedSystem.IsChecked = false;
+        ChkProtectedCaches.IsChecked = false;
         ChkStandbyMemory.IsChecked = false;
         ChkShaderThumb.IsChecked = false;
         ChkDnsFlush.IsChecked = false;
@@ -672,6 +684,7 @@ public partial class MainWindow : Window, IDisposable
         ChkNormalTemp.IsChecked = true;
         ChkBrowsers.IsChecked = true;
         ChkDetailedSystem.IsChecked = true;
+        ChkProtectedCaches.IsChecked = false;
         ChkStandbyMemory.IsChecked = true;
         ChkShaderThumb.IsChecked = false;
         ChkDnsFlush.IsChecked = true;
