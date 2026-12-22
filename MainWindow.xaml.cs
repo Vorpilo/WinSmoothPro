@@ -43,6 +43,8 @@ public partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
+        Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
+        TxtVersion.Text = AppInfo.VersionTag;
         _isInitialized = true;
         _browsers = CleanupEngine.DetectInstalledBrowsers();
         BtnProfiles.Content = $"Profiles: {_browsers.Count} detected";
