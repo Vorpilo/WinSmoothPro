@@ -377,6 +377,13 @@ public partial class MainWindow : Window, IDisposable
 
         CleanupOptions opts = BuildOptions();
 
+        if (opts.CleanProtectedCaches && CleanupEngine.IsWindowsUpdateInstalling())
+        {
+            ThemedDialog.ShowWarning(this, AppInfo.DisplayName,
+                "Windows appears to be installing updates. Untick \"Prefetch & Windows Update cache\" or try again later.");
+            return;
+        }
+
         if (opts.KillBackgroundApps || opts.EmptyRecycleBin || opts.CleanProtectedCaches)
         {
             _isConfirming = true;
@@ -656,7 +663,6 @@ public partial class MainWindow : Window, IDisposable
         ChkNormalTemp.IsChecked = true;
         ChkBrowsers.IsChecked = true;
         ChkDetailedSystem.IsChecked = true;
-        ChkProtectedCaches.IsChecked = ChkProtectedCaches.IsEnabled;
         ChkStandbyMemory.IsChecked = true;
         ChkShaderThumb.IsChecked = true;
         ChkDnsFlush.IsChecked = true;

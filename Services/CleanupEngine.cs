@@ -136,6 +136,17 @@ public static partial class CleanupEngine
         }
     }
 
+    public static bool IsWindowsUpdateInstalling()
+    {
+        Process[] workers = Process.GetProcessesByName("TiWorker");
+        foreach (Process worker in workers)
+        {
+            worker.Dispose();
+        }
+
+        return workers.Length > 0;
+    }
+
     public static IEnumerable<string> GetSystemCacheFolders(CleanupOptions opts)
     {
         ArgumentNullException.ThrowIfNull(opts);
