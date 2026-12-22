@@ -1,7 +1,7 @@
 <Window x:Class="WinSmoothPro.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WinSmooth Pro v1.2.0 — Windows 10 &amp; 11 Optimizer"
+        Title="WinSmooth Pro"
         Icon="Assets/WinSmoothPro.ico"
         Width="1140" Height="745"
         MinWidth="990" MinHeight="680"
@@ -56,7 +56,7 @@
                             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="WinSmooth Pro" FontSize="18.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 <Border Background="{DynamicResource BadgeAccentBgBrush}" BorderBrush="{DynamicResource BadgeAccentBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="v1.2.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeAccentFgBrush}"/>
+                                    <TextBlock x:Name="TxtVersion" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeAccentFgBrush}"/>
                                 </Border>
                                 <Button x:Name="BtnAdminBadge" Click="BtnAdminBadge_Click" Style="{StaticResource PillButton}" Margin="8,0,0,0" Padding="10,3.5" Content="Standard User (Elevate)"/>
                             </WrapPanel>
