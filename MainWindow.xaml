@@ -1,0 +1,492 @@
+<Window x:Class="WinSmoothPro.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinSmooth Pro v1.2.0 — Windows 10 &amp; 11 Optimizer"
+        Icon="Assets/WinSmoothPro.ico"
+        Width="1140" Height="745"
+        MinWidth="990" MinHeight="680"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgMainBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable, Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="OptionIconBadge" TargetType="Border">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="{DynamicResource IconBadgeBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource IconBadgeBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid ClipToBounds="True" Background="{DynamicResource CanvasBackgroundBrush}">
+        <Grid Margin="20,16,20,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- WINUI 3 FLUENT HEADER BAR -->
+            <Border Grid.Row="0" Padding="0,0,0,16" BorderBrush="{DynamicResource HeaderDividerBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- App Emblem & Identity -->
+                    <Grid Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12"
+                                Background="{DynamicResource EmblemBgBrush}"
+                                BorderBrush="{DynamicResource FluentCardHighlightBorderBrush}"
+                                BorderThickness="1.4" Margin="0,0,14,0">
+                            <Path Data="M12,2 L4,5.5 V11.2 C4,16.6 7.8,21.5 12,23 C16.2,21.5 20,16.6 20,11.2 V5.5 L12,2 Z M10.6,15.6 L7.6,12.6 L8.9,11.3 L10.6,13 L15.2,8.4 L16.5,9.7 Z"
+                                  Fill="{DynamicResource EmblemGlyphBrush}" Width="22" Height="22" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="WinSmooth Pro" FontSize="18.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <Border Background="{DynamicResource BadgeAccentBgBrush}" BorderBrush="{DynamicResource BadgeAccentBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="v1.2.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeAccentFgBrush}"/>
+                                </Border>
+                                <Button x:Name="BtnAdminBadge" Click="BtnAdminBadge_Click" Style="{StaticResource PillButton}" Margin="8,0,0,0" Padding="10,3.5" Content="Standard User (Elevate)"/>
+                            </WrapPanel>
+                            <TextBlock Text="Native Windows 10 &amp; 11 cleanup, browser cache &amp; memory utility" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Right Controls: Theme Toggle + About + Profiles + WinUI 3 Segmented Mode Switch -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnThemeToggle" Click="BtnThemeToggle_Click" AutomationProperties.Name="Switch light and dark theme" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="IconThemeGlyph"
+                                      Stroke="{DynamicResource IconGlyphPrimaryBrush}"
+                                      StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Fill="Transparent"
+                                      Width="13.5" Height="13.5" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtThemeLabel" Text="Light" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnAbout" Click="BtnAbout_Click" AutomationProperties.Name="About WinSmooth Pro" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M11,10 H13 V17 H11 Z M11,7 H13 V9 H11 Z"
+                                      Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="About" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnProfiles" Click="BtnProfiles_Click" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,10,0" Content="Profiles: detecting..."/>
+                        <Border Background="{DynamicResource SegmentTrackBgBrush}" BorderBrush="{DynamicResource SegmentTrackBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnTabStandard" Click="BtnTabStandard_Click" Style="{StaticResource PillButton}" Content="Standard" BorderThickness="0" Padding="15,6.5"/>
+                                <Button x:Name="BtnTabAdvanced" Click="BtnTabAdvanced_Click" Style="{StaticResource PillButton}" Content="Advanced" BorderThickness="0" Padding="15,6.5" Margin="3,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- MAIN 2-COLUMN WORKSPACE -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.28*"/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT COLUMN: WinUI 3 SettingsCard Cleanup Options -->
+                <Border Grid.Column="0" Style="{StaticResource FluentCard}" Padding="18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Section Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtLeftTitle" Text="Routine cleanup" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock x:Name="TxtLeftSub" Text="Safe everyday cleanup for smooth, responsive Windows" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource BadgeCountBgBrush}" BorderBrush="{DynamicResource BadgeCountBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="11,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentLabelBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="TxtSelectedCount" Text="4 selected" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeCountFgBrush}"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Scrollable SettingsCard Checklist -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel>
+                                <CheckBox x:Name="ChkKillApps" AutomationProperties.Name="Pre-clean background and user apps" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M4,5 H20 A1,1 0 0,1 21,6 V18 A1,1 0 0,1 20,19 H4 A1,1 0 0,1 3,18 V6 A1,1 0 0,1 4,5 Z M5,9 V17 H19 V9 Z"
+                                                  Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="16" Height="16" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <WrapPanel Orientation="Horizontal">
+                                                <TextBlock Text="Pre-clean background &amp; user apps" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,0"/>
+                                                <Border Background="{DynamicResource BadgeWarnBgBrush}" BorderBrush="{DynamicResource BadgeWarnBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Runs First" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeWarnFgBrush}"/>
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Text="Gracefully closes open browsers and visible user apps before cleaning." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
+                                <CheckBox x:Name="ChkNormalTemp" AutomationProperties.Name="Windows temporary folders" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M3,6 A2,2 0 0,1 5,4 H9.5 L11.5,6 H19 A2,2 0 0,1 21,8 V18 A2,2 0 0,1 19,20 H5 A2,2 0 0,1 3,18 Z"
+                                                  Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="16" Height="16" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Windows temporary folders" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Cleans %TEMP% and Windows\Temp safely while skipping locked files." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
+                                <CheckBox x:Name="ChkBrowsers" AutomationProperties.Name="All internet browsers cache" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M4.6,9 H19.4 M4.6,15 H19.4 M12,2 C9.2,5 9.2,19 12,22 C14.8,19 14.8,5 12,2 Z"
+                                                  Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.6" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="All internet browsers cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Chrome, Edge, Brave, Opera &amp; Firefox. Passwords and bookmarks stay intact." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
+                                <CheckBox x:Name="ChkQuickRamDns" AutomationProperties.Name="Quick RAM and DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M13,2 L4,14 H11 L10,22 L20,10 H13 Z"
+                                                  Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Quick RAM &amp; DNS refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Trims idle working sets and flushes Windows DNS cache natively." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
+                                <!-- ADVANCED MODE ONLY PANEL -->
+                                <StackPanel x:Name="PanelAdvancedOptions" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Grid Margin="2,4,2,10">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource PrimaryMintGradient}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="ADVANCED ENGINE &amp; DEEP SYSTEM" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentLabelBrush}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Content="Select all" Click="BtnSelectAll_Click" Style="{StaticResource PillButton}" Padding="9,4" FontSize="10.5" Margin="0,0,5,0"/>
+                                            <Button Content="Clear" Click="BtnClearAll_Click" Style="{StaticResource PillButton}" Padding="9,4" FontSize="10.5" Margin="0,0,5,0"/>
+                                            <Button Content="Reset" Click="BtnResetDefaults_Click" Style="{StaticResource PillButton}" Padding="9,4" FontSize="10.5"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <CheckBox x:Name="ChkDetailedSystem" AutomationProperties.Name="Detailed system file cleanup" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8 Z M19.4,13 A7.5,7.5 0 0,0 19.4,11 L21.4,9.5 L19.4,6 L17.1,7 A7.5,7.5 0 0,0 15.3,6 L15,3.5 H11 L10.7,6 A7.5,7.5 0 0,0 8.9,7 L6.6,6 L4.6,9.5 L6.6,11 A7.5,7.5 0 0,0 6.6,13 L4.6,14.5 L6.6,18 L8.9,17 A7.5,7.5 0 0,0 10.7,18 L11,20.5 H15 L15.3,18 A7.5,7.5 0 0,0 17.1,17 L19.4,18 L21.4,14.5 Z"
+                                                      Stroke="{DynamicResource IconGlyphSecondaryBrush}" StrokeThickness="1.4" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Detailed system file cleanup" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="Prefetch, CrashDumps, Error Reporting (WER) &amp; Windows Update download cache." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+
+                                    <CheckBox x:Name="ChkStandbyMemory" AutomationProperties.Name="Memory cleaner" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M7,7 H17 V17 H7 Z M9,2 V5 M15,2 V5 M9,19 V22 M15,19 V22 M2,9 H5 M2,15 H5 M19,9 H22 M19,15 H22"
+                                                      Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.7" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="TxtStandbyTitle" Text="Standby Memory Cleaner" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,0"/>
+                                                    <Border Background="{DynamicResource BadgeMemoryBgBrush}" BorderBrush="{DynamicResource BadgeMemoryBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
+                                                        <TextBlock Text="Memory" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeMemoryFgBrush}"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="TxtStandbyDesc" Text="Trims idle working sets; Administrator mode also purges the kernel Standby List." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+
+                                    <CheckBox x:Name="ChkShaderThumb" AutomationProperties.Name="DirectX shader cache" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M12,3 L14.5,9.5 L21,12 L14.5,14.5 L12,21 L9.5,14.5 L3,12 L9.5,9.5 Z"
+                                                      Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="DirectX shader cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Clears stale GPU shader caches (games rebuild clean shaders automatically)." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+
+                                    <CheckBox x:Name="ChkDnsFlush" AutomationProperties.Name="DNS flush and network refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M4,12 A8,8 0 0,1 18.2,7 M20,12 A8,8 0 0,1 5.8,17 M16,7 H19 V4 M8,17 H5 V20"
+                                                      Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="DNS flush &amp; network refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Resets cached DNS resolver lookups directly via Windows DNS API." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+
+                                    <CheckBox x:Name="ChkRecycleBin" AutomationProperties.Name="Recycle Bin" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                                <Path Data="M5,7 H19 M9,7 V5 H15 V7 M7,7 L8,19 H16 L17,7"
+                                                      Stroke="{DynamicResource IconGlyphSecondaryBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Recycle Bin" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Permanently empties discarded items across all drives." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </CheckBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Privacy Guarantee Card (Visible in Standard Mode) -->
+                        <Border x:Name="CardPrivacy" Grid.Row="2" Background="{DynamicResource HeroSpotlightBrush}" BorderBrush="{DynamicResource HeroSpotlightBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BadgeAccentBgBrush}" BorderBrush="{DynamicResource BadgeAccentBorderBrush}" BorderThickness="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Path Data="M12,2 L4,5.5 V11.2 C4,16.5 7.8,21.2 12,22.8 C16.2,21.2 20,16.5 20,11.2 V5.5 Z"
+                                          Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.6" Fill="Transparent" Width="15" Height="15" Stretch="Uniform"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Local-first privacy &amp; protected OS guardrails" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentHighlightTextBrush}"/>
+                                    <TextBlock Text="Runs 100% locally with zero telemetry. Core Windows services stay protected, and bookmarks &amp; passwords remain untouched."
+                                               FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- RIGHT COLUMN: Dual Radial Telemetry, Cleanup Preview & Action Dock -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- LIVE TELEMETRY RADIAL GAUGE CARD -->
+                    <Border Grid.Row="0" Style="{StaticResource FluentCard}" Padding="16,15" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentLabelBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="LIVE SYSTEM TELEMETRY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentLabelBrush}"/>
+                                </StackPanel>
+                                <TextBlock Text="2s refresh" FontSize="10.5" Foreground="{DynamicResource TextSubtleBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- RAM Radial Gauge Tile -->
+                                <Border Grid.Column="0" Background="{DynamicResource BgWellBrush}" BorderBrush="{DynamicResource BgWellBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,12">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                                            <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
+                                            <Path x:Name="ArcRam" Width="84" Height="84" Stretch="None" Stroke="{DynamicResource RamRingGradient}" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock x:Name="TxtRamPct" Text="0%" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentLabelBrush}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="System Memory" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                                        <TextBlock x:Name="TxtRamFree" Text="Measuring RAM..." FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Disk Radial Gauge Tile -->
+                                <Border Grid.Column="2" Background="{DynamicResource BgWellBrush}" BorderBrush="{DynamicResource BgWellBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,12">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                                            <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
+                                            <Path x:Name="ArcDisk" Width="84" Height="84" Stretch="None" Stroke="{DynamicResource DiskRingGradient}" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock x:Name="TxtDiskPct" Text="0%" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtDiskDriveCode" Text="C:" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftBlueBrush}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock x:Name="TxtDiskLabel" Text="System Disk" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                                        <TextBlock x:Name="TxtDiskFree" Text="Measuring..." FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Button x:Name="BtnQuickStandby" Click="BtnQuickStandby_Click" Visibility="Collapsed"
+                                    Style="{StaticResource SecondaryDarkButton}" Margin="0,12,0,0" Padding="12,8" FontSize="12"
+                                    Content="Instant Standby Memory Clean (1-Click)"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CLEANUP PREVIEW HERO CARD -->
+                    <Border Grid.Row="1" Style="{StaticResource FluentCard}" Padding="16,15" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Header Row with Live Status Pill -->
+                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                <TextBlock Text="CLEANUP PREVIEW" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentLabelBrush}" VerticalAlignment="Center"/>
+                                <Border x:Name="BadgeStatusPill" HorizontalAlignment="Right" Background="{DynamicResource StatusPillBgBrush}" BorderBrush="{DynamicResource StatusPillBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="9,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="DotStatus" Width="6" Height="6" Fill="{DynamicResource StatusDotIdleBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="TxtStatusBadge" Text="Idle" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid Grid.Row="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Spotlight Metric Banner -->
+                                <Border Grid.Row="0" Background="{DynamicResource HeroSpotlightBrush}" BorderBrush="{DynamicResource HeroSpotlightBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="13,11" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtPreviewTitle" Text="Ready to scan" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock x:Name="TxtPreviewDesc" Text="Scanning measures reclaimable space without deleting files or closing apps." FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Detail Breakdown Well -->
+                                <Border Grid.Row="1" Background="{DynamicResource BgWellBrush}" BorderBrush="{DynamicResource BgWellBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="13,10">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                                        <TextBlock x:Name="TxtPreviewDetails"
+                                                   Text="1. Toggle cleanup and memory options on the left.&#x0a;2. Run Scan selected to inspect reclaimable space.&#x0a;3. Review and clean safely with full run logging."
+                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="20" TextWrapping="Wrap"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Grid>
+
+                            <!-- Progress Dock -->
+                            <StackPanel x:Name="PanelProgress" Grid.Row="2" Visibility="Collapsed" Margin="0,12,0,0">
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock x:Name="TxtProgressStep" Text="Working..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtProgressPct" Text="0%" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentLavenderBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Button x:Name="BtnCancel" Click="BtnCancel_Click" Style="{StaticResource PillButton}" Content="Cancel" Padding="10,2.5" FontSize="10.5"/>
+                                    </StackPanel>
+                                </Grid>
+                                <ProgressBar x:Name="BarProgress" Style="{StaticResource FluentProgressBar}" Minimum="0" Maximum="100" Value="0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ACTION DOCK -->
+                    <StackPanel Grid.Row="2">
+                        <Button x:Name="BtnScan" Click="BtnScan_Click" AutomationProperties.Name="Scan selected" Style="{StaticResource PrimaryMintButton}" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M10.5,3 A7.5,7.5 0 1,0 10.5,18 A7.5,7.5 0 1,0 10.5,3 Z M16,16 L21,21"
+                                      Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"/>
+                                <TextBlock Text="Scan selected" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="BtnClean" Grid.Column="0" Click="BtnClean_Click" AutomationProperties.Name="Review and clean" Style="{StaticResource SecondaryDarkButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M12,3 L14.2,9.2 L20.5,11.5 L14.2,13.8 L12,20 L9.8,13.8 L3.5,11.5 L9.8,9.2 Z"
+                                          Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Review and clean" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnViewLog" Grid.Column="2" Click="BtnViewLog_Click" AutomationProperties.Name="View log" Style="{StaticResource PillButton}" Padding="14,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M5,4 H19 V20 H5 Z M8,8 H16 M8,12 H16 M8,16 H13"
+                                          Stroke="{DynamicResource IconGlyphSecondaryBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" Fill="Transparent" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0"/>
+                                    <TextBlock Text="View log" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

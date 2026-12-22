@@ -1,0 +1,275 @@
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Xml.Linq;
+using WinSmoothPro.Services;
+using Xunit;
+
+namespace WinSmoothPro.Tests;
+
+public sealed class CleanupTests
+{
+    [Fact]
+    public void RepeatedTempFolderCountsOnce()
+    {
+        var folders = CleanupEngine.UniqueFolders([@"C:\Windows\Temp\", @"C:\WINDOWS\Temp", @"D:\Temp"]);
+        Assert.Equal(new[] { @"C:\Windows\Temp", @"D:\Temp" }, folders);
+    }
+
+    [Fact]
+    public async Task ShutdownCanBeCancelledBeforeProcessEnumeration()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            ProcessManager.ShutdownUserAndBackgroundAppsAsync(cancellation.Token));
+    }
+
+    [Fact]
+    public async Task ScanCountsEachCacheOnceAndLeavesTheFilesAlone()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string cache = root.CreateSubdirectory("Default/Cache").FullName;
+            string sample = Path.Combine(cache, "sample.bin");
+            File.WriteAllBytes(sample, [1, 2, 3]);
+            File.WriteAllBytes(Path.Combine(root.FullName, "Default", "Cookies"), [4, 5]);
+            var browser = new BrowserProfileInfo { BasePath = root.FullName };
+            var options = new CleanupOptions(false, false, true, false, false, false, false, false, false,
+                [browser, browser]);
+
+            var report = await CleanupEngine.ScanAsync(options, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.Equal(3L, report.BrowserCacheBytes);
+            Assert.Equal(3L, report.TotalBytes);
+            Assert.True(File.Exists(sample));
+
+            browser.Enabled = false;
+            Assert.Equal(0L, (await CleanupEngine.ScanAsync(options, cancellationToken: TestContext.Current.CancellationToken)).TotalBytes);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CleanReportExposesSkippedFileCount()
+    {
+        var report = new CleanReport(12, 2, 3, 1, [], [], true, 1, false, null, 100, TimeSpan.FromSeconds(2),
+            [new CleanupOperationResult("Windows Temp", "Partial", "2 deleted; 3 skipped", TimeSpan.FromMilliseconds(25))]);
+
+        Assert.Equal(12, report.TotalBytesFreed);
+        Assert.Equal(2, report.FilesDeleted);
+        Assert.Equal(3, report.FilesSkipped);
+        Assert.Equal(100, report.EstimatedBytes);
+        Assert.Equal(2, report.Duration.TotalSeconds);
+        Assert.Single(report.Operations);
+        Assert.Equal("Partial", report.Operations[0].Status);
+        Assert.Equal(25, report.Operations[0].Duration.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void SkippedCleanupItemKeepsADeveloperSafeReason()
+    {
+        var item = new SkippedCleanupItem(@"C:\Users\Alice\AppData\Local\Temp\locked.tmp", "Access denied or locked");
+
+        Assert.Equal("Access denied or locked", item.Reason);
+        Assert.EndsWith("locked.tmp", item.Path);
+    }
+
+    [Fact]
+    public void MemoryResultKeepsCleanupMeasurementSeparateFromLiveTelemetry()
+    {
+        var result = new MemoryCleanResult(4, true, 512, 46, 43, 8_000, 8_512);
+
+        Assert.Equal((ulong)512, result.BytesReclaimed);
+        Assert.Equal((ulong)8_512, result.AvailableRamAfter);
+        Assert.Equal((uint)43, result.RamLoadAfter);
+    }
+
+    [Fact]
+    public void EnglishCultureIsSupportedOutsideInvariantGlobalizationMode()
+    {
+        var culture = CultureInfo.GetCultureInfo("en");
+        Assert.Equal("en", culture.TwoLetterISOLanguageName);
+    }
+
+    [Fact]
+    public void UnexpectedErrorFormatterHandlesNullAndNestedExceptions()
+    {
+        var fallback = App.FormatUnexpectedErrorMessage(null);
+        Assert.Contains("unknown error", fallback, StringComparison.OrdinalIgnoreCase);
+
+        var nested = new InvalidOperationException("Outer", new IOException("Inner disk error"));
+        var formatted = App.FormatUnexpectedErrorMessage(nested);
+        Assert.Contains("Inner disk error", formatted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SystemTelemetryFormatsByteUnitsCorrectly()
+    {
+        Assert.Equal("0 B", SystemTelemetry.FormatBytes(0));
+        Assert.Equal("512 B", SystemTelemetry.FormatBytes(512));
+        Assert.Equal("1 KB", SystemTelemetry.FormatBytes(1024));
+        Assert.Equal("1.5 MB", SystemTelemetry.FormatBytes(1.5 * 1024 * 1024));
+        Assert.Equal("2 GB", SystemTelemetry.FormatBytes(2.0 * 1024 * 1024 * 1024));
+    }
+
+    [Fact]
+    public void SystemTelemetryCaptureReturnsValidRanges()
+    {
+        var snapshot = SystemTelemetry.Capture();
+        Assert.True(snapshot.TotalRamBytes > 0);
+        Assert.InRange(snapshot.RamLoadPercent, 0u, 100u);
+        Assert.InRange(snapshot.DiskUsedPercent, 0.0, 100.0);
+        Assert.False(string.IsNullOrWhiteSpace(snapshot.DriveLabel));
+        Assert.EndsWith(":", snapshot.DriveLabel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ScanAsyncHonorsCancellationToken()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var options = new CleanupOptions(false, true, false, false, false, false, false, false, false, []);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            CleanupEngine.ScanAsync(options, cancellationToken: cts.Token));
+    }
+
+    [Fact]
+    public void DiagnosticLogRedactsUsernamesOnAnyDrive()
+    {
+        Assert.Equal(@"C:\Users\<user>\AppData\Local\Temp\a.tmp",
+            DiagnosticLog.Redact(@"C:\Users\Alice\AppData\Local\Temp\a.tmp"));
+        Assert.Equal(@"D:\Users\<user>\AppData\Local\Temp\b.tmp",
+            DiagnosticLog.Redact(@"D:\Users\Bob\AppData\Local\Temp\b.tmp"));
+    }
+
+    [Fact]
+    public async Task ExecuteCleanReportsPerOperationBrowserCounts()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string cache = root.CreateSubdirectory("Default/Cache").FullName;
+            File.WriteAllBytes(Path.Combine(cache, "one.bin"), [1, 2, 3, 4]);
+            File.WriteAllBytes(Path.Combine(cache, "two.bin"), [5, 6]);
+            var browser = new BrowserProfileInfo { BasePath = root.FullName };
+            var options = new CleanupOptions(false, false, true, false, false, false, false, false, false, [browser]);
+
+            var report = await CleanupEngine.ExecuteCleanAsync(options, cancellationToken: TestContext.Current.CancellationToken);
+            var browserOp = Assert.Single(report.Operations, op => op.Operation == "Browser Cache");
+            Assert.Equal("Succeeded", browserOp.Status);
+            Assert.Equal("2 deleted; 0 skipped", browserOp.Detail);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void BoundedLogBufferKeepsOnlyLatestLines()
+    {
+        var buffer = new BoundedLogBuffer(maxLines: 3);
+        buffer.AppendLine("line-1");
+        buffer.AppendLine("line-2");
+        buffer.AppendLine("line-3");
+        buffer.AppendLine("line-4");
+
+        Assert.Equal(3, buffer.Count);
+        var text = buffer.ToString();
+        Assert.DoesNotContain("line-1", text, StringComparison.Ordinal);
+        Assert.Contains("line-2", text, StringComparison.Ordinal);
+        Assert.Contains("line-4", text, StringComparison.Ordinal);
+
+        buffer.Clear();
+        Assert.Equal(0, buffer.Count);
+        Assert.Equal(string.Empty, buffer.ToString());
+    }
+
+    [Fact]
+    public void AppRuntimeReportsUnpackagedDesktopDefaultsInTestRunner()
+    {
+        Assert.False(AppRuntime.IsStoreBuild);
+        Assert.False(AppRuntime.IsPackagedMsix);
+        Assert.False(AppRuntime.IsStoreEdition);
+    }
+
+    [Fact]
+    public async Task NativeMemoryEngineHonorsCancellationToken()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            NativeMemoryEngine.CleanMemoryAsync(includeStandbyPurge: false, cancellationToken: cts.Token));
+    }
+
+    [Fact]
+    public async Task ExecuteCleanHonorsCancellationBeforeDnsAndMemoryStages()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var options = new CleanupOptions(false, false, false, false, false, true, false, true, false, []);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            CleanupEngine.ExecuteCleanAsync(options, cancellationToken: cts.Token));
+    }
+
+    [Fact]
+    public async Task ExecuteCleanFlushesDnsViaNativeApi()
+    {
+        var options = new CleanupOptions(false, false, false, false, false, true, false, false, false, []);
+
+        CleanReport report = await CleanupEngine.ExecuteCleanAsync(options, cancellationToken: TestContext.Current.CancellationToken);
+        CleanupOperationResult dnsOp = Assert.Single(report.Operations, op => op.Operation == "DNS Flush");
+        Assert.True(report.DnsAttempts is >= 1 and <= 2);
+        Assert.DoesNotContain("ipconfig", dnsOp.Detail, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void RingGeometryHelperHandlesZeroNormalAndFullPercentages()
+    {
+        Assert.True(RingGeometryHelper.CreateArc(0).IsEmpty());
+        Assert.True(RingGeometryHelper.CreateArc(-5).IsEmpty());
+        Assert.True(RingGeometryHelper.CreateArc(double.NaN).IsEmpty());
+
+        var half = RingGeometryHelper.CreateArc(50);
+        Assert.False(half.IsEmpty());
+        Assert.True(half.IsFrozen);
+
+        var full = RingGeometryHelper.CreateArc(100);
+        Assert.False(full.IsEmpty());
+        Assert.True(full.IsFrozen);
+    }
+
+    [Fact]
+    public void ThemeManagerParsesValidAndFallbackThemes()
+    {
+        Assert.Equal(AppTheme.Light, ThemeManager.ParseTheme("Light"));
+        Assert.Equal(AppTheme.Light, ThemeManager.ParseTheme("  light "));
+        Assert.Equal(AppTheme.Dark, ThemeManager.ParseTheme("Dark"));
+        Assert.Equal(AppTheme.Dark, ThemeManager.ParseTheme(null));
+        Assert.Equal(AppTheme.Dark, ThemeManager.ParseTheme("unknown"));
+    }
+
+    [Fact]
+    public void DarkAndLightThemeDictionariesHaveIdenticalResourceKeys()
+    {
+        string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        string darkPath = Path.Combine(repoRoot, "Themes", "DarkTheme.xaml");
+        string lightPath = Path.Combine(repoRoot, "Themes", "LightTheme.xaml");
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        string[] darkKeys = [.. XDocument.Load(darkPath).Root!.Elements().Select(e => e.Attribute(x + "Key")?.Value ?? string.Empty).OrderBy(k => k, StringComparer.Ordinal)];
+        string[] lightKeys = [.. XDocument.Load(lightPath).Root!.Elements().Select(e => e.Attribute(x + "Key")?.Value ?? string.Empty).OrderBy(k => k, StringComparer.Ordinal)];
+
+        Assert.NotEmpty(darkKeys);
+        Assert.Equal(darkKeys, lightKeys);
+    }
+}

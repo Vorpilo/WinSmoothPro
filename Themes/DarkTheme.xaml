@@ -1,0 +1,179 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="BgMainBrush" Color="#0B0D1A"/>
+    <SolidColorBrush x:Key="BgCardBrush" Color="#CC14172C"/>
+    <SolidColorBrush x:Key="BgSurfaceElevatedBrush" Color="#E6191D38"/>
+    <SolidColorBrush x:Key="BgWellBrush" Color="#B30D1022"/>
+    <SolidColorBrush x:Key="BgWellBorderBrush" Color="#26254C"/>
+    <SolidColorBrush x:Key="HeaderDividerBrush" Color="#26284F"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#32305E"/>
+
+    <!-- Ambient Canvas -->
+    <RadialGradientBrush x:Key="CanvasBackgroundBrush" Center="0.14,0.08" GradientOrigin="0.14,0.08" RadiusX="0.72" RadiusY="0.68">
+        <GradientStop Color="#1C1842" Offset="0"/>
+        <GradientStop Color="#111229" Offset="0.45"/>
+        <GradientStop Color="#0B0D1A" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="DialogCanvasBrush" Center="0.16,0.12" GradientOrigin="0.16,0.12" RadiusX="0.75" RadiusY="0.75">
+        <GradientStop Color="#1E1947" Offset="0"/>
+        <GradientStop Color="#0B0D1A" Offset="1"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="LogCanvasBrush" Center="0.85,0.10" GradientOrigin="0.85,0.10" RadiusX="0.75" RadiusY="0.75">
+        <GradientStop Color="#1B1944" Offset="0"/>
+        <GradientStop Color="#0B0D1A" Offset="1"/>
+    </RadialGradientBrush>
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="TextSubtleBrush" Color="#64748B"/>
+    <SolidColorBrush x:Key="AccentLabelBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="AccentLavenderBrush" Color="#C4B5FD"/>
+    <SolidColorBrush x:Key="AccentSoftBlueBrush" Color="#A5B4FC"/>
+    <SolidColorBrush x:Key="AccentHighlightTextBrush" Color="#DDD6FE"/>
+    <SolidColorBrush x:Key="StatusWarnTextBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="StatusDotIdleBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="StatusDotReadyBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="StatusDotBusyBrush" Color="#818CF8"/>
+
+    <!-- Card & Specular Borders -->
+    <LinearGradientBrush x:Key="FluentCardBorderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#6658A6" Offset="0"/>
+        <GradientStop Color="#2D2B59" Offset="0.22"/>
+        <GradientStop Color="#222146" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="FluentCardHighlightBorderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#A78BFA" Offset="0"/>
+        <GradientStop Color="#6366F1" Offset="0.5"/>
+        <GradientStop Color="#3B3873" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="EmblemBgBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#352370" Offset="0"/>
+        <GradientStop Color="#1D1A4C" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="EmblemGlyphBrush" Color="#DDD6FE"/>
+
+    <!-- Brand Gradients -->
+    <LinearGradientBrush x:Key="PrimaryMintGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#8B5CF6" Offset="0"/>
+        <GradientStop Color="#6366F1" Offset="0.55"/>
+        <GradientStop Color="#4F46E5" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PrimaryMintHoverGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#9D72FF" Offset="0"/>
+        <GradientStop Color="#7477FF" Offset="0.55"/>
+        <GradientStop Color="#5B52F2" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PrimaryRimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#70FFFFFF" Offset="0"/>
+        <GradientStop Color="#14FFFFFF" Offset="0.4"/>
+        <GradientStop Color="#00000000" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="ProgressFillGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#4F46E5" Offset="0"/>
+        <GradientStop Color="#8B5CF6" Offset="0.65"/>
+        <GradientStop Color="#C4B5FD" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="HeroSpotlightBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#248B5CF6" Offset="0"/>
+        <GradientStop Color="#124F46E5" Offset="0.5"/>
+        <GradientStop Color="#000B0D1A" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="HeroSpotlightBorderBrush" Color="#393572"/>
+
+    <!-- Telemetry Rings -->
+    <SolidColorBrush x:Key="RingTrackBrush" Color="#1F2345"/>
+    <LinearGradientBrush x:Key="RamRingGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#A855F7" Offset="0"/>
+        <GradientStop Color="#8B5CF6" Offset="0.5"/>
+        <GradientStop Color="#6366F1" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DiskRingGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#C4B5FD" Offset="0"/>
+        <GradientStop Color="#818CF8" Offset="0.55"/>
+        <GradientStop Color="#4F46E5" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="WarnRingGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FBBF24" Offset="0"/>
+        <GradientStop Color="#F59E0B" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Buttons -->
+    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#1B1E3B"/>
+    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="SecondaryBtnHoverBgBrush" Color="#262A52"/>
+    <SolidColorBrush x:Key="SecondaryBtnPressedBgBrush" Color="#202447"/>
+    <SolidColorBrush x:Key="SecondaryBtnHoverBorderBrush" Color="#7C6AF6"/>
+
+    <SolidColorBrush x:Key="PillBtnBgBrush" Color="#191D38"/>
+    <SolidColorBrush x:Key="PillBtnFgBrush" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="PillBtnBorderBrush" Color="#343266"/>
+    <SolidColorBrush x:Key="PillBtnHoverBgBrush" Color="#272B54"/>
+    <SolidColorBrush x:Key="PillBtnHoverFgBrush" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="PillBtnHoverBorderBrush" Color="#6366F1"/>
+    <SolidColorBrush x:Key="PillBtnPressedBgBrush" Color="#202348"/>
+
+    <!-- Segmented Nav & Badges -->
+    <SolidColorBrush x:Key="SegmentTrackBgBrush" Color="#B30D1022"/>
+    <SolidColorBrush x:Key="SegmentTrackBorderBrush" Color="#333166"/>
+    <SolidColorBrush x:Key="TabHoverBgBrush" Color="#22254A"/>
+    <SolidColorBrush x:Key="TabHoverFgBrush" Color="#E2E8F0"/>
+
+    <SolidColorBrush x:Key="BadgeAccentBgBrush" Color="#241E52"/>
+    <SolidColorBrush x:Key="BadgeAccentBorderBrush" Color="#6366F1"/>
+    <SolidColorBrush x:Key="BadgeAccentFgBrush" Color="#C4B5FD"/>
+
+    <SolidColorBrush x:Key="BadgeCountBgBrush" Color="#251F52"/>
+    <SolidColorBrush x:Key="BadgeCountBorderBrush" Color="#7C6AF6"/>
+    <SolidColorBrush x:Key="BadgeCountFgBrush" Color="#DDD6FE"/>
+
+    <SolidColorBrush x:Key="BadgeWarnBgBrush" Color="#332510"/>
+    <SolidColorBrush x:Key="BadgeWarnBorderBrush" Color="#785216"/>
+    <SolidColorBrush x:Key="BadgeWarnFgBrush" Color="#FCD34D"/>
+
+    <SolidColorBrush x:Key="BadgeMemoryBgBrush" Color="#2D1E5F"/>
+    <SolidColorBrush x:Key="BadgeMemoryBorderBrush" Color="#7C3AED"/>
+    <SolidColorBrush x:Key="BadgeMemoryFgBrush" Color="#DDD6FE"/>
+
+    <SolidColorBrush x:Key="StatusPillBgBrush" Color="#1E2140"/>
+    <SolidColorBrush x:Key="StatusPillBorderBrush" Color="#39376B"/>
+
+    <!-- SettingsCard CheckBox & Toggle -->
+    <SolidColorBrush x:Key="CardRowBgBrush" Color="#A614172E"/>
+    <SolidColorBrush x:Key="CardRowBorderBrush" Color="#2A2954"/>
+    <SolidColorBrush x:Key="CardRowCheckedBgBrush" Color="#CC181C38"/>
+    <SolidColorBrush x:Key="CardRowCheckedBorderBrush" Color="#46418A"/>
+    <SolidColorBrush x:Key="CardRowHoverBgBrush" Color="#E01F2447"/>
+    <SolidColorBrush x:Key="CardRowHoverBorderBrush" Color="#6D5CE7"/>
+    <SolidColorBrush x:Key="CardRowBarOffBrush" Color="#2A2954"/>
+
+    <SolidColorBrush x:Key="SwitchTrackOffBgBrush" Color="#121528"/>
+    <SolidColorBrush x:Key="SwitchTrackOffBorderBrush" Color="#475569"/>
+    <SolidColorBrush x:Key="SwitchKnobOffBrush" Color="#94A3B8"/>
+
+    <!-- Option Icon Badges -->
+    <SolidColorBrush x:Key="IconBadgeBgBrush" Color="#201D47"/>
+    <SolidColorBrush x:Key="IconBadgeBorderBrush" Color="#48418C"/>
+    <SolidColorBrush x:Key="IconGlyphPrimaryBrush" Color="#C4B5FD"/>
+    <SolidColorBrush x:Key="IconGlyphSecondaryBrush" Color="#A5B4FC"/>
+
+    <!-- ScrollBar, ProgressBar, ToolTip, Focus -->
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#1B1F3B"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#3B396E"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7C3AED"/>
+    <SolidColorBrush x:Key="ScrollThumbDragBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="ToolTipBgBrush" Color="#1B1E38"/>
+    <SolidColorBrush x:Key="ToolTipFgBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#5B4B9E"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#C4B5FD"/>
+</ResourceDictionary>

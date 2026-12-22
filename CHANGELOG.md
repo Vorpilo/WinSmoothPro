@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to **WinSmooth Pro** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.2.0] - 2026-12-22
+
+### Highlights
+- **Fluent Dark & Light Indigo-Purple UI:** Dynamic `Themes/DarkTheme.xaml` and `Themes/LightTheme.xaml` palettes with a 1-click Light/Dark header toggle, seamless Windows 11 DWM title bar and border tinting across all windows, and local theme persistence (`%LOCALAPPDATA%\WinSmoothPro\theme.txt`).
+- **Dual Circular Telemetry Gauges & SettingsCard Controls:** Live RAM and system disk radial arc gauges (`RingGeometryHelper`), Fluent vector icons, ToggleSwitch cleanup cards, and matching `ThemedDialog` and `RunLogWindow` styling.
+- **Microsoft Store Edition Isolation (`-p:StoreEdition=true`):** Compile-time and runtime packaged MSIX detection (`AppRuntime`) that compiles out UAC self-elevation (`runas`) and kernel Standby List purging (`NtSetSystemInformation`) in Store MSIX packages while keeping standard-user cleanup and working-set trimming fully functional.
+- **Native Windows Cleanup & Safety:** Direct `dnsapi.dll!DnsFlushResolverCache` DNS flushing (no `ipconfig.exe` subprocesses), safe reparse-point-aware temp/browser/shader cleanup, graceful user-app shutdown with core Windows OS protection, and full `CancellationToken` support (`Esc` to cancel).
+- **Performance, Accessibility & Quality:** Automatic telemetry pause when minimized (`0%` idle CPU), cached gauge geometry updates, single reusable `RunLogWindow` with persistent `Clear`, `AutomationProperties.Name` screen-reader support, deterministic release builds with path mapping, automated `build.ps1` version-sync and license verification, and 21 xUnit v3 tests.

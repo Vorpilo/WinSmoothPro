@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="22" role="img" aria-label="Microsoft Store: Get it">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0284C7"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient>
+    <clipPath id="c1"><rect width="152" height="22" rx="3.5"/></clipPath>
+  </defs>
+  <g clip-path="url(#c1)">
+    <rect width="108" height="22" fill="#181B32"/>
+    <rect x="108" width="44" height="22" fill="url(#g1)"/>
+    <g transform="translate(8,5.5)">
+      <rect x="0" y="0" width="4.8" height="4.8" rx="0.6" fill="#F25022"/>
+      <rect x="6" y="0" width="4.8" height="4.8" rx="0.6" fill="#7FBA00"/>
+      <rect x="0" y="6" width="4.8" height="4.8" rx="0.6" fill="#00A4EF"/>
+      <rect x="6" y="6" width="4.8" height="4.8" rx="0.6" fill="#FFB900"/>
+    </g>
+    <g text-anchor="middle" font-family="Segoe UI,Verdana,sans-serif" font-size="10.5" text-rendering="geometricPrecision">
+      <text x="64" y="14.5" fill="#E2E8F0" font-weight="600">Microsoft Store</text>
+      <text x="130" y="14.5" fill="#FFFFFF" font-weight="700">Get it</text>
+    </g>
+  </g>
+</svg>

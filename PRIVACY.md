@@ -1,0 +1,12 @@
+# Privacy Policy — WinSmooth Pro
+
+**Effective date:** December 22, 2026
+
+WinSmooth Pro is a local Windows desktop utility. Your privacy is respected by design:
+
+- **No personal data collection:** WinSmooth Pro does not collect, transmit, sell, or share personal information, analytics, or telemetry.
+- **No network tracking:** The application runs locally on your PC and does not phone home or upload usage statistics.
+- **Local settings & logs only:** Your Light/Dark theme preference is stored locally in `%LOCALAPPDATA%\WinSmoothPro\theme.txt`. Activity and redacted developer diagnostic logs are kept in memory during your session and are only written to disk if you explicitly choose **Save as text** in the Run Log window, to the file location you select.
+- **User-initiated cleanup only:** Every scan, temporary file cleanup, browser cache cleanup, background app shutdown, or memory trim runs only when you start it.
+
+For security or privacy questions, see [SECURITY.md](SECURITY.md) or open an issue at https://github.com/Vorpilo/WinSmoothPro/issues.

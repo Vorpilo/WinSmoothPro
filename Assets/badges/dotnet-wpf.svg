@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="22" role="img" aria-label=".NET 10: WPF x64">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#A855F7"/></linearGradient>
+    <linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#E879F9"/></linearGradient>
+    <clipPath id="c3"><rect width="124" height="22" rx="3.5"/></clipPath>
+  </defs>
+  <g clip-path="url(#c3)">
+    <rect width="64" height="22" fill="#181B32"/>
+    <rect x="64" width="60" height="22" fill="url(#g3)"/>
+    <g transform="translate(7,5)">
+      <path d="M6,0.3 L7.6,4.4 L11.7,6 L7.6,7.6 L6,11.7 L4.4,7.6 L0.3,6 L4.4,4.4 Z" fill="url(#gi)"/>
+    </g>
+    <g text-anchor="middle" font-family="Segoe UI,Verdana,sans-serif" font-size="10.5" text-rendering="geometricPrecision">
+      <text x="41" y="14.5" fill="#E2E8F0" font-weight="600">.NET 10</text>
+      <text x="94" y="14.5" fill="#FFFFFF" font-weight="700">WPF x64</text>
+    </g>
+  </g>
+</svg>

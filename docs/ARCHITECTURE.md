@@ -1,0 +1,45 @@
+# Architecture Overview
+
+**WinSmooth Pro** is a lightweight, native-feeling Windows 10 & 11 desktop utility built with **C# / .NET 10 WPF** (`net10.0-windows`). It is engineered to avoid UI freezes by running all disk scans, cleanup passes, process shutdowns, and Windows memory API calls asynchronously off the UI thread.
+
+## Project Structure
+
+```text
+WinSmoothPro/
+├── App.xaml / App.xaml.cs          # WPF application entry point & global exception guard
+├── MainWindow.xaml / .xaml.cs      # Fluent Dark & Light Indigo-Purple UI, radial telemetry gauges, Standard/Advanced modes
+├── RunLogWindow.xaml / .xaml.cs    # Themed Run Log & Developer Diagnostics viewer
+├── ThemedDialog.xaml / .xaml.cs    # Themed confirmation, info, and warning pop-up dialogs
+├── app.manifest                    # asInvoker execution level + Windows 10/11 + PerMonitorV2 DPI
+├── WinSmoothPro.csproj             # .NET 10 WPF project configuration (Desktop & StoreEdition builds)
+├── Themes/
+│   ├── DarkTheme.xaml              # Default Indigo + Purple dark Fluent color palette
+│   └── LightTheme.xaml             # Pearl-frost Indigo + Purple light Fluent color palette
+├── Services/
+│   ├── AppRuntime.cs               # Packaged MSIX & StoreEdition build detection ([LibraryImport])
+│   ├── BoundedLogBuffer.cs         # 500-line capped in-memory log buffer for flat memory usage
+│   ├── CleanupEngine.cs            # Safe disk scanner, browser cache detector, & native DNS/cleanup executor
+│   ├── DiagnosticLog.cs            # Redacted structured developer diagnostics ([GeneratedRegex])
+│   ├── NativeMemoryEngine.cs       # Working-set trimming + desktop kernel Standby Memory List purge
+│   ├── ProcessManager.cs           # User-session app closer with strict OS process protection
+│   ├── RingGeometryHelper.cs       # Frozen StreamGeometry arc builder for live RAM & Disk gauges
+│   ├── SystemTelemetry.cs          # RAM & dynamic system drive telemetry + Administrator check
+│   ├── ThemeManager.cs             # Live Dark/Light ResourceDictionary switcher & local preference store
+│   └── WindowHelper.cs             # Shared Windows 10/11 DWM title bar, border & corner helper ([LibraryImport])
+├── tests/                          # xUnit v3 unit test suite (Microsoft.Testing.Platform)
+├── docs/                           # Architecture & Code Signing guides
+├── samples/                        # PowerShell verification & shortcut helper scripts
+└── .github/workflows/              # Automated CI & Release (Build, Sign, Attest, Publish)
+```
+
+## Core Design Principles
+
+1. **Zero UI Thread Blocking:**
+   - Scanning (`CleanupEngine.ScanAsync`), cleaning (`CleanupEngine.ExecuteCleanAsync`), and memory purging (`NativeMemoryEngine.CleanMemoryAsync`) run on background threads via `Task.Run` with `IProgress<(int pct, string msg)>` callbacks.
+2. **Least-Privilege by Default (`asInvoker`) & Store Edition:**
+   - `app.manifest` requests `asInvoker` instead of forcing `requireAdministrator`. In standalone desktop builds, users can run routine cleanup immediately and optionally elevate for kernel Standby List purging or protected Windows caches (`%SystemRoot%\Prefetch`, `SoftwareDistribution`).
+   - Microsoft Store MSIX packages are built with `-p:StoreEdition=true`, which compiles out UAC self-elevation and kernel Standby List purging while keeping working-set trimming, native `dnsapi.dll` DNS flushing, and file/browser cleanup fully functional under standard user privileges.
+3. **Strict Safety Guardrails:**
+   - **OS Process Protection:** `ProcessManager.ProtectedProcesses` explicitly shields Session 0 processes and critical Windows components (`dwm`, `explorer`, `lsass`, `csrss`, `svchost`, `msmpeng`, `winlogon`, etc.).
+   - **Cache-Only Browser Cleaning:** `CleanupEngine` targets only known cache subdirectories (`Cache`, `Code Cache`, `GPUCache`, `ShaderCache`, `Service Worker\CacheStorage`, Firefox `cache2`) — never cookies, saved passwords, bookmarks, or history databases.
+   - **Graceful Locked-File Skipping:** Files currently locked by Windows or active services are skipped cleanly without crashing or interrupting the pass.

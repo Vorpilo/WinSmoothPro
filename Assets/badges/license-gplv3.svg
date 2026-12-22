@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="22" role="img" aria-label="License: GPL v3">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#D97706"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+    <clipPath id="c2"><rect width="114" height="22" rx="3.5"/></clipPath>
+  </defs>
+  <g clip-path="url(#c2)">
+    <rect width="64" height="22" fill="#181B32"/>
+    <rect x="64" width="50" height="22" fill="url(#g2)"/>
+    <g transform="translate(7,4.5)">
+      <path d="M5.5,0.5 L1,2.5 V5.9 C1,9 3,11.6 5.5,12.5 C8,11.6 10,9 10,5.9 V2.5 Z" fill="#F59E0B" fill-opacity="0.22" stroke="#FCD34D" stroke-width="1.2"/>
+      <path d="M3.5,6.4 L5,7.9 L7.7,4.9" fill="none" stroke="#FEF08A" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g text-anchor="middle" font-family="Segoe UI,Verdana,sans-serif" font-size="10.5" text-rendering="geometricPrecision">
+      <text x="41" y="14.5" fill="#E2E8F0" font-weight="600">License</text>
+      <text x="89" y="14.5" fill="#FFFFFF" font-weight="700">GPL v3</text>
+    </g>
+  </g>
+</svg>

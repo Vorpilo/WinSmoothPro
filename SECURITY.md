@@ -1,0 +1,42 @@
+# Security Policy
+
+## Supported Versions
+
+Only the latest stable release of **WinSmooth Pro** (`.NET 10.0 LTS`) receives security updates and fixes:
+
+| Version | Supported          |
+| ------- | ------------------ |
+| 1.2.x   | :white_check_mark: |
+| < 1.2   | :x:                |
+
+## Transparency & System Safety
+
+Because **WinSmooth Pro** interacts with Windows processes, temporary folders, and native memory APIs, we enforce strict safety boundaries:
+
+- **No Telemetry or Network Calls:** WinSmooth Pro runs 100% locally. It does not phone home, collect analytics, or upload system information. See [PRIVACY.md](PRIVACY.md).
+- **Standard User by Default (`asInvoker`) & Store Isolation:** The application manifest uses `asInvoker`. In standalone desktop builds, elevation (`runas`) is strictly opt-in via the in-app **Standard User (Elevate)** button. In the Microsoft Store MSIX build (`-p:StoreEdition=true`), in-app UAC self-elevation and kernel Standby List purging are compiled out completely.
+- **Zero Child-Process Spawning for Cleanup:** DNS resolver cache flushing uses native `dnsapi.dll!DnsFlushResolverCache` instead of spawning `ipconfig.exe`.
+- **Least-Privilege Native Interop:** `Services/NativeMemoryEngine.cs` uses `.NET 10` `[LibraryImport]` with minimal process permissions (`PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA`), closes all native handles in `finally`, and reverts elevated privileges (`SeProfileSingleProcessPrivilege`, `SeIncreaseQuotaPrivilege`) immediately after desktop standby list purge finishes.
+- **Protected OS Process List:** `Services/ProcessManager.cs` protects Session 0 and critical Windows processes (`csrss`, `dwm`, `explorer`, `lsass`, `msmpeng`, `svchost`, `winlogon`, etc.) and only requests graceful window closure (`CloseMainWindow`) for visible user apps — never force-killing by default.
+- **Symlink & Reparse-Point Safety:** `Services/CleanupEngine.cs` skips reparse points/symlinks and caps directory traversal depth so cleanup cannot escape intended cache/temp folders.
+- **Cache-Only Browser Cleaning:** Only targets browser cache folders and never touches saved passwords, cookies, sessions, or bookmarks.
+- **Automated Security & Verifiable Builds:** GitHub Actions runs **CodeQL**, **Gitleaks** full-history secret scanning, **Dependency Review**, **Dependabot**, and third-party **GPL-3.0-only** license checks. Every official release includes `SHA256SUMS.txt` and **GitHub Build Provenance Attestation**.
+
+## Reporting a Vulnerability
+
+If you discover a security vulnerability (for example, unsafe file deletion, symlink/junction traversal, privilege escalation, or process-handling issues), **please do not open a public GitHub issue**.
+
+Instead:
+1. Report it privately using **GitHub Security Advisories**:
+   https://github.com/Vorpilo/WinSmoothPro/security/advisories/new
+2. Include clear reproduction steps, affected Windows version (10 or 11), app version, execution mode (Standard vs Administrator), and any suggested mitigation.
+
+We aim to acknowledge reports within **48 hours** and release a fix as promptly as possible.
+
+## What to Do If a Signing Key or Secret Leaks
+
+Deleting a secret from a file does **not** remove it from Git history. If a code-signing certificate (`CERT_BASE64` / `CERT_PASSWORD`), Azure Trusted Signing credential, or GitHub token is ever exposed:
+
+1. **Revoke and rotate immediately:** Revoke the leaked certificate with your Certificate Authority (or rotate the Azure OIDC / GitHub token) right away.
+2. **Replace GitHub Secrets:** Update the repository's **Settings → Secrets and variables → Actions** with the new rotated credentials.
+3. **Audit releases & history:** Check recent GitHub Releases and workflow logs for unauthorized use, and run the **Gitleaks** history scan (`.github/workflows/history.yml`) to confirm no secrets remain in tracked files.
