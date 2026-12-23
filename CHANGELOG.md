@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-23
+
 ### Changed
+- Selection, progress and telemetry now use view models and data binding, and the version shown in the app comes from the build.
 - Memory trimming is now off by default, and Standard mode has separate DNS and memory options.
 - "Select all" no longer ticks Prefetch and Windows Update caches, and cleaning them is blocked while Windows installs updates.
 - Prefetch and Windows Update caches moved to a separate Advanced option that is off by default and asks for confirmation.

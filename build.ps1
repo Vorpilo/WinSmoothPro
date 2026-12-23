@@ -41,9 +41,9 @@ try {
 
     [xml]$csproj = Get-Content -Raw (Join-Path $repoRoot 'WinSmoothPro.csproj')
     $versionNode = $csproj.SelectSingleNode('//PropertyGroup/Version')
-    $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '1.2.0' }
+    $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '1.2.1' }
     if ([string]::IsNullOrWhiteSpace($version)) {
-        $version = '1.2.0'
+        $version = '1.2.1'
     }
     $tag = "v$version"
     $msixVersion = "$version.0"

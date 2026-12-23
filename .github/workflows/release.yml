@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Version tag label (for manual dispatch builds)'
         required: false
-        default: 'v1.2.0'
+        default: 'v1.2.1'
 
 permissions:
   contents: write
@@ -57,7 +57,7 @@ jobs:
           } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
             $tag = $env:INPUT_TAG.Trim()
           } else {
-            $tag = "v1.2.0"
+            $tag = "v1.2.1"
           }
 
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
