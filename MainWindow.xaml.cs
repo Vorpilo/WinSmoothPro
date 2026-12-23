@@ -28,9 +28,7 @@ public partial class MainWindow : Window, IDisposable
     private readonly List<BrowserProfileInfo> _browsers;
     private readonly BoundedLogBuffer _runLog = new(500);
     private readonly BoundedLogBuffer _diagnosticLog = new(500);
-    private readonly bool _isInitialized;
-    private readonly TelemetryViewModel _telemetry = new();
-    private bool _isAdvancedMode;
+    private readonly MainViewModel _viewModel = new();
     private bool _isBusy;
     private bool _isConfirming;
     private ScanReport? _lastScan;
@@ -40,10 +38,10 @@ public partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = _telemetry;
+        DataContext = _viewModel;
         Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
         TxtVersion.Text = AppInfo.VersionTag;
-        _isInitialized = true;
+        _viewModel.Selection.PropertyChanged += (_, _) => UpdateActionButtons();
         _browsers = CleanupEngine.DetectInstalledBrowsers();
         BtnProfiles.Content = $"Profiles: {_browsers.Count} detected";
 
@@ -102,7 +100,7 @@ public partial class MainWindow : Window, IDisposable
             BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "AccentLavenderBrush");
             BtnAdminBadge.IsEnabled = false;
             BtnAdminBadge.ToolTip = "Microsoft Store edition runs with standard user privileges.";
-            ChkProtectedCaches.IsChecked = false;
+            _viewModel.Selection.IsProtectedCachesAllowed = false;
             ChkProtectedCaches.Visibility = Visibility.Collapsed;
             TxtStandbyTitle.Text = "Working Set Memory Cleaner";
             TxtStandbyDesc.Text = "Trims idle process working sets cleanly (kernel Standby List purge is disabled in Store mode).";
@@ -122,11 +120,12 @@ public partial class MainWindow : Window, IDisposable
             BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "StatusWarnTextBrush");
             BtnAdminBadge.IsEnabled = true;
             ChkProtectedCaches.IsEnabled = false;
+            _viewModel.Selection.IsProtectedCachesAllowed = false;
             TxtProtectedCachesDesc.Text = "Requires Administrator mode.";
         }
     }
 
-    private void RefreshTelemetry() => _telemetry.Update(SystemTelemetry.Capture());
+    private void RefreshTelemetry() => _viewModel.Telemetry.Update(SystemTelemetry.Capture());
 
     protected override void OnStateChanged(EventArgs e)
     {
@@ -153,7 +152,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void SwitchMode(bool advanced)
     {
-        _isAdvancedMode = advanced;
+        _viewModel.Selection.IsAdvancedMode = advanced;
         BtnTabStandard.Tag = advanced ? "Tab" : "Selected";
         BtnTabAdvanced.Tag = advanced ? "Selected" : "Tab";
         PanelAdvancedOptions.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
@@ -184,55 +183,16 @@ public partial class MainWindow : Window, IDisposable
             BtnTabAdvanced.SetResourceReference(Control.ForegroundProperty, "TextMutedBrush");
         }
 
-        UpdateSelectedCount();
+        UpdateActionButtons();
     }
 
-    private CleanupOptions BuildOptions()
+    private CleanupOptions BuildOptions() => _viewModel.Selection.BuildOptions(_browsers);
+
+    private void UpdateActionButtons()
     {
-        return new CleanupOptions(
-            KillBackgroundApps: ChkKillApps.IsChecked == true,
-            CleanNormalTemp: ChkNormalTemp.IsChecked == true,
-            CleanBrowsers: ChkBrowsers.IsChecked == true,
-            CleanDetailedSystem: _isAdvancedMode && ChkDetailedSystem.IsChecked == true,
-            CleanShaderAndThumbnails: _isAdvancedMode && ChkShaderThumb.IsChecked == true,
-            FlushDns: _isAdvancedMode ? (ChkDnsFlush.IsChecked == true) : (ChkQuickDns.IsChecked == true),
-            EmptyRecycleBin: _isAdvancedMode && ChkRecycleBin.IsChecked == true,
-            RunStandbyMemoryCleaner: _isAdvancedMode && ChkStandbyMemory.IsChecked == true,
-            QuickRamTrimOnly: !_isAdvancedMode && ChkQuickRam.IsChecked == true,
-            Browsers: _browsers,
-            CleanProtectedCaches: _isAdvancedMode && ChkProtectedCaches.IsChecked == true);
-    }
-
-    private void UpdateSelectedCount()
-    {
-        if (!_isInitialized)
-        {
-            return;
-        }
-
-        int count = 0;
-        if (ChkKillApps?.IsChecked == true) count++;
-        if (ChkNormalTemp?.IsChecked == true) count++;
-        if (ChkBrowsers?.IsChecked == true) count++;
-
-        if (_isAdvancedMode)
-        {
-            if (ChkDetailedSystem?.IsChecked == true) count++;
-            if (ChkProtectedCaches?.IsChecked == true) count++;
-            if (ChkStandbyMemory?.IsChecked == true) count++;
-            if (ChkShaderThumb?.IsChecked == true) count++;
-            if (ChkDnsFlush?.IsChecked == true) count++;
-            if (ChkRecycleBin?.IsChecked == true) count++;
-        }
-        else
-        {
-            if (ChkQuickDns?.IsChecked == true) count++;
-            if (ChkQuickRam?.IsChecked == true) count++;
-        }
-
-        if (TxtSelectedCount is not null) TxtSelectedCount.Text = $"{count} selected";
-        if (BtnScan is not null) BtnScan.IsEnabled = !_isBusy && !_isConfirming && count > 0;
-        if (BtnClean is not null) BtnClean.IsEnabled = !_isBusy && !_isConfirming && count > 0;
+        bool canRun = !_isBusy && !_isConfirming && _viewModel.Selection.SelectedCount > 0;
+        BtnScan.IsEnabled = canRun;
+        BtnClean.IsEnabled = canRun;
     }
 
     private void SetBusy(bool busy, string statusLabel)
@@ -247,7 +207,7 @@ public partial class MainWindow : Window, IDisposable
         if (!busy)
         {
             BarProgress.IsIndeterminate = false;
-            UpdateSelectedCount();
+            UpdateActionButtons();
         }
         else
         {
@@ -348,7 +308,7 @@ public partial class MainWindow : Window, IDisposable
         if (opts.KillBackgroundApps || opts.EmptyRecycleBin || opts.CleanProtectedCaches)
         {
             _isConfirming = true;
-            UpdateSelectedCount();
+            UpdateActionButtons();
             bool confirmed;
             try
             {
@@ -382,7 +342,7 @@ public partial class MainWindow : Window, IDisposable
             finally
             {
                 _isConfirming = false;
-                UpdateSelectedCount();
+                UpdateActionButtons();
             }
 
             if (!confirmed)
@@ -616,46 +576,9 @@ public partial class MainWindow : Window, IDisposable
 
     private void BtnTabStandard_Click(object sender, RoutedEventArgs e) => SwitchMode(false);
     private void BtnTabAdvanced_Click(object sender, RoutedEventArgs e) => SwitchMode(true);
-    private void OptionChanged(object sender, RoutedEventArgs e) => UpdateSelectedCount();
+    private void BtnSelectAll_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.SelectAll();
 
-    private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
-    {
-        ChkKillApps.IsChecked = true;
-        ChkNormalTemp.IsChecked = true;
-        ChkBrowsers.IsChecked = true;
-        ChkDetailedSystem.IsChecked = true;
-        ChkStandbyMemory.IsChecked = true;
-        ChkShaderThumb.IsChecked = true;
-        ChkDnsFlush.IsChecked = true;
-        ChkRecycleBin.IsChecked = true;
-        UpdateSelectedCount();
-    }
+    private void BtnClearAll_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.ClearAll();
 
-    private void BtnClearAll_Click(object sender, RoutedEventArgs e)
-    {
-        ChkKillApps.IsChecked = false;
-        ChkNormalTemp.IsChecked = false;
-        ChkBrowsers.IsChecked = false;
-        ChkDetailedSystem.IsChecked = false;
-        ChkProtectedCaches.IsChecked = false;
-        ChkStandbyMemory.IsChecked = false;
-        ChkShaderThumb.IsChecked = false;
-        ChkDnsFlush.IsChecked = false;
-        ChkRecycleBin.IsChecked = false;
-        UpdateSelectedCount();
-    }
-
-    private void BtnResetDefaults_Click(object sender, RoutedEventArgs e)
-    {
-        ChkKillApps.IsChecked = true;
-        ChkNormalTemp.IsChecked = true;
-        ChkBrowsers.IsChecked = true;
-        ChkDetailedSystem.IsChecked = true;
-        ChkProtectedCaches.IsChecked = false;
-        ChkStandbyMemory.IsChecked = false;
-        ChkShaderThumb.IsChecked = false;
-        ChkDnsFlush.IsChecked = true;
-        ChkRecycleBin.IsChecked = false;
-        UpdateSelectedCount();
-    }
+    private void BtnResetDefaults_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.ResetDefaults();
 }

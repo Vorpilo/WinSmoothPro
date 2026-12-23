@@ -122,7 +122,7 @@
                             <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource BadgeCountBgBrush}" BorderBrush="{DynamicResource BadgeCountBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="11,4">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentLabelBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="TxtSelectedCount" Text="4 selected" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeCountFgBrush}"/>
+                                    <TextBlock Text="{Binding Selection.SelectedCountText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeCountFgBrush}"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -130,7 +130,7 @@
                         <!-- Scrollable SettingsCard Checklist -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                             <StackPanel>
-                                <CheckBox x:Name="ChkKillApps" AutomationProperties.Name="Pre-clean background and user apps" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkKillApps" AutomationProperties.Name="Pre-clean background and user apps" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.KillApps}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -152,7 +152,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkNormalTemp" AutomationProperties.Name="Windows temporary folders" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkNormalTemp" AutomationProperties.Name="Windows temporary folders" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.NormalTemp}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -169,7 +169,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkBrowsers" AutomationProperties.Name="All internet browsers cache" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkBrowsers" AutomationProperties.Name="All internet browsers cache" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.Browsers}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -186,7 +186,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.QuickDns}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -203,7 +203,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkQuickRam" AutomationProperties.Name="Quick memory trim" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                <CheckBox x:Name="ChkQuickRam" AutomationProperties.Name="Quick memory trim" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.QuickRam}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -234,7 +234,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <CheckBox x:Name="ChkDetailedSystem" AutomationProperties.Name="Detailed system file cleanup" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkDetailedSystem" AutomationProperties.Name="Detailed system file cleanup" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.DetailedSystem}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -251,7 +251,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkProtectedCaches" AutomationProperties.Name="Prefetch and Windows Update cache" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkProtectedCaches" AutomationProperties.Name="Prefetch and Windows Update cache" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.ProtectedCaches}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -268,7 +268,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkStandbyMemory" AutomationProperties.Name="Memory cleaner" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkStandbyMemory" AutomationProperties.Name="Memory cleaner" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.StandbyMemory}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -290,7 +290,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkShaderThumb" AutomationProperties.Name="DirectX shader cache" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkShaderThumb" AutomationProperties.Name="DirectX shader cache" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.ShaderThumb}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -307,7 +307,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkDnsFlush" AutomationProperties.Name="DNS flush and network refresh" Style="{StaticResource ModernCheckBox}" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkDnsFlush" AutomationProperties.Name="DNS flush and network refresh" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.DnsFlush}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -324,7 +324,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkRecycleBin" AutomationProperties.Name="Recycle Bin" Style="{StaticResource ModernCheckBox}" IsChecked="False" Checked="OptionChanged" Unchecked="OptionChanged">
+                                    <CheckBox x:Name="ChkRecycleBin" AutomationProperties.Name="Recycle Bin" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.RecycleBin}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -396,12 +396,12 @@
                                     <StackPanel HorizontalAlignment="Center">
                                         <Grid Width="84" Height="84" HorizontalAlignment="Center">
                                             <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
-                                            <Path Data="{Binding RamArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                            <Path Data="{Binding Telemetry.RamArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                                                 <Path.Style>
                                                     <Style TargetType="Path">
                                                         <Setter Property="Stroke" Value="{DynamicResource RamRingGradient}"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsRamHigh}" Value="True">
+                                                            <DataTrigger Binding="{Binding Telemetry.IsRamHigh}" Value="True">
                                                                 <Setter Property="Stroke" Value="{DynamicResource WarnRingGradient}"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -409,12 +409,12 @@
                                                 </Path.Style>
                                             </Path>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding RamPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Telemetry.RamPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentLabelBrush}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock Text="System Memory" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
-                                        <TextBlock Text="{Binding RamFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Telemetry.RamFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Border>
 
@@ -423,12 +423,12 @@
                                     <StackPanel HorizontalAlignment="Center">
                                         <Grid Width="84" Height="84" HorizontalAlignment="Center">
                                             <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
-                                            <Path Data="{Binding DiskArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                            <Path Data="{Binding Telemetry.DiskArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                                                 <Path.Style>
                                                     <Style TargetType="Path">
                                                         <Setter Property="Stroke" Value="{DynamicResource DiskRingGradient}"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsDiskHigh}" Value="True">
+                                                            <DataTrigger Binding="{Binding Telemetry.IsDiskHigh}" Value="True">
                                                                 <Setter Property="Stroke" Value="{DynamicResource WarnRingGradient}"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -436,12 +436,12 @@
                                                 </Path.Style>
                                             </Path>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding DiskPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding DriveCode}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftBlueBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Telemetry.DiskPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Telemetry.DriveCode}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftBlueBrush}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Grid>
-                                        <TextBlock Text="{Binding DiskLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
-                                        <TextBlock Text="{Binding DiskFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Telemetry.DiskLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                                        <TextBlock Text="{Binding Telemetry.DiskFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
