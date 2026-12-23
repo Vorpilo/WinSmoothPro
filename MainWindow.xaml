@@ -396,14 +396,25 @@
                                     <StackPanel HorizontalAlignment="Center">
                                         <Grid Width="84" Height="84" HorizontalAlignment="Center">
                                             <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
-                                            <Path x:Name="ArcRam" Width="84" Height="84" Stretch="None" Stroke="{DynamicResource RamRingGradient}" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <Path Data="{Binding RamArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Stroke" Value="{DynamicResource RamRingGradient}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsRamHigh}" Value="True">
+                                                                <Setter Property="Stroke" Value="{DynamicResource WarnRingGradient}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock x:Name="TxtRamPct" Text="0%" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding RamPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentLabelBrush}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock Text="System Memory" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
-                                        <TextBlock x:Name="TxtRamFree" Text="Measuring RAM..." FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding RamFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Border>
 
@@ -412,14 +423,25 @@
                                     <StackPanel HorizontalAlignment="Center">
                                         <Grid Width="84" Height="84" HorizontalAlignment="Center">
                                             <Ellipse Width="75" Height="75" Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="7"/>
-                                            <Path x:Name="ArcDisk" Width="84" Height="84" Stretch="None" Stroke="{DynamicResource DiskRingGradient}" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            <Path Data="{Binding DiskArc}" Width="84" Height="84" Stretch="None" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Stroke" Value="{DynamicResource DiskRingGradient}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsDiskHigh}" Value="True">
+                                                                <Setter Property="Stroke" Value="{DynamicResource WarnRingGradient}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock x:Name="TxtDiskPct" Text="0%" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                                                <TextBlock x:Name="TxtDiskDriveCode" Text="C:" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftBlueBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding DiskPercentText}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding DriveCode}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftBlueBrush}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Grid>
-                                        <TextBlock x:Name="TxtDiskLabel" Text="System Disk" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
-                                        <TextBlock x:Name="TxtDiskFree" Text="Measuring..." FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding DiskLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,8,0,2"/>
+                                        <TextBlock Text="{Binding DiskFreeText}" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
