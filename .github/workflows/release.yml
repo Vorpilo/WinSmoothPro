@@ -91,6 +91,10 @@ jobs:
           "msix_version=$msixVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_artifact_signing=$($useArtifactSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if (-not $useArtifactSigning -and -not $usePfxSigning) {
+            Write-Error "No code-signing configuration found. Refusing to publish unsigned binaries."
+            exit 1
+          }
           Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
 
       - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 10 Desktop Runtime)
@@ -314,6 +318,7 @@ jobs:
           name: "WinSmooth Pro ${{ steps.meta.outputs.tag }}"
           body_path: ./release-assets/release-notes.md
           generate_release_notes: true
+          overwrite_files: false
           files: |
             ./release-assets/WinSmoothPro-*.exe
             ./release-assets/WinSmoothPro-*.msix
