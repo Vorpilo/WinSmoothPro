@@ -166,6 +166,18 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void SelectionViewModelKeepsRiskyOptionsOptIn()
+    {
+        var selection = new CleanupSelectionViewModel { IsAdvancedMode = true };
+
+        selection.SelectAll();
+        Assert.False(selection.ProtectedCaches);
+
+        selection.ClearAll();
+        Assert.Equal(0, selection.SelectedCount);
+    }
+
+    [Fact]
     public void DiagnosticLogRedactsUsernamesOnAnyDrive()
     {
         Assert.Equal(@"C:\Users\<user>\AppData\Local\Temp\a.tmp",
