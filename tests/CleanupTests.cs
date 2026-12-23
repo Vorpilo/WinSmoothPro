@@ -178,6 +178,18 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void OperationViewModelReportsProgress()
+    {
+        var operation = new OperationViewModel();
+
+        operation.Report(55, "Cleaning");
+
+        Assert.Equal(55, operation.ProgressValue);
+        Assert.Equal("55%", operation.PercentText);
+        Assert.Equal("Cleaning", operation.StepText);
+    }
+
+    [Fact]
     public void DiagnosticLogRedactsUsernamesOnAnyDrive()
     {
         Assert.Equal(@"C:\Users\<user>\AppData\Local\Temp\a.tmp",
