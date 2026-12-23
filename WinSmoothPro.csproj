@@ -15,7 +15,7 @@
     <ApplicationIcon>Assets\WinSmoothPro.ico</ApplicationIcon>
     <AssemblyName>WinSmoothPro</AssemblyName>
     <RootNamespace>WinSmoothPro</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Product>WinSmooth Pro</Product>
     <Company>Vorpilo</Company>
     <Authors>Vorpilo</Authors>

@@ -3,7 +3,7 @@
     Creates a convenient Desktop shortcut for WinSmoothPro.exe.
 
 .EXAMPLE
-    .\create-desktop-shortcut.ps1 -ExePath "C:\Tools\WinSmoothPro-v1.2.0-win-x64-portable.exe"
+    .\create-desktop-shortcut.ps1 -ExePath "C:\Tools\WinSmoothPro-v1.2.1-win-x64-portable.exe"
 #>
 [CmdletBinding()]
 param(
