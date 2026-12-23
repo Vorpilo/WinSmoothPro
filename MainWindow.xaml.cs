@@ -38,6 +38,10 @@ public partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
+        _viewModel.ScanCommand = new RelayCommand(RunScan, CanRun);
+        _viewModel.CleanCommand = new RelayCommand(RunClean, CanRun);
+        _viewModel.CancelCommand = new RelayCommand(CancelOperation, () => _viewModel.Operation.CanCancel);
+        _viewModel.Operation.PropertyChanged += (_, _) => _viewModel.CancelCommand?.RaiseCanExecuteChanged();
         DataContext = _viewModel;
         Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
         TxtVersion.Text = AppInfo.VersionTag;
@@ -143,9 +147,9 @@ public partial class MainWindow : Window, IDisposable
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && _isBusy && BtnCancel.IsEnabled)
+        if (e.Key == Key.Escape && _isBusy && _viewModel.Operation.CanCancel)
         {
-            BtnCancel_Click(sender, e);
+            CancelOperation();
             e.Handled = true;
         }
     }
@@ -190,10 +194,11 @@ public partial class MainWindow : Window, IDisposable
 
     private void UpdateActionButtons()
     {
-        bool canRun = !_isBusy && !_isConfirming && _viewModel.Selection.SelectedCount > 0;
-        BtnScan.IsEnabled = canRun;
-        BtnClean.IsEnabled = canRun;
+        _viewModel.ScanCommand?.RaiseCanExecuteChanged();
+        _viewModel.CleanCommand?.RaiseCanExecuteChanged();
     }
+
+    private bool CanRun() => !_isBusy && !_isConfirming && _viewModel.Selection.SelectedCount > 0;
 
     private void SetBusy(bool busy, string statusLabel)
     {
@@ -206,13 +211,13 @@ public partial class MainWindow : Window, IDisposable
         DotStatus.SetResourceReference(Shape.FillProperty, busy ? "StatusDotBusyBrush" : "StatusDotReadyBrush");
         if (!busy)
         {
-            BarProgress.IsIndeterminate = false;
+            _viewModel.Operation.IsIndeterminate = false;
+            _viewModel.Operation.CanCancel = false;
             UpdateActionButtons();
         }
         else
         {
-            BtnScan.IsEnabled = false;
-            BtnClean.IsEnabled = false;
+            UpdateActionButtons();
         }
     }
 
@@ -238,14 +243,14 @@ public partial class MainWindow : Window, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private void BtnCancel_Click(object sender, RoutedEventArgs e)
+    private void CancelOperation()
     {
         _operationCts?.Cancel();
-        BtnCancel.IsEnabled = false;
-        TxtProgressStep.Text = "Cancelling...";
+        _viewModel.Operation.CanCancel = false;
+        _viewModel.Operation.StepText = "Cancelling...";
     }
 
-    private async void BtnScan_Click(object sender, RoutedEventArgs e)
+    private async void RunScan()
     {
         if (_isBusy || _isConfirming)
         {
@@ -253,16 +258,11 @@ public partial class MainWindow : Window, IDisposable
         }
 
         SetBusy(true, "Scanning...");
-        BtnCancel.IsEnabled = true;
+        _viewModel.Operation.CanCancel = true;
         _operationCts?.Dispose();
         _operationCts = new CancellationTokenSource();
 
-        var progress = new Progress<(int pct, string msg)>(p =>
-        {
-            BarProgress.Value = p.pct;
-            TxtProgressPct.Text = $"{p.pct}%";
-            TxtProgressStep.Text = p.msg;
-        });
+        var progress = new Progress<(int pct, string msg)>(p => _viewModel.Operation.Report(p.pct, p.msg));
 
         try
         {
@@ -289,7 +289,7 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
-    private async void BtnClean_Click(object sender, RoutedEventArgs e)
+    private async void RunClean()
     {
         if (_isBusy || _isConfirming)
         {
@@ -352,16 +352,11 @@ public partial class MainWindow : Window, IDisposable
         }
 
         SetBusy(true, "Optimizing...");
-        BtnCancel.IsEnabled = true;
+        _viewModel.Operation.CanCancel = true;
         _operationCts?.Dispose();
         _operationCts = new CancellationTokenSource();
 
-        var progress = new Progress<(int pct, string msg)>(p =>
-        {
-            BarProgress.Value = p.pct;
-            TxtProgressPct.Text = $"{p.pct}%";
-            TxtProgressStep.Text = p.msg;
-        });
+        var progress = new Progress<(int pct, string msg)>(p => _viewModel.Operation.Report(p.pct, p.msg));
 
         try
         {
@@ -437,10 +432,10 @@ public partial class MainWindow : Window, IDisposable
         }
 
         SetBusy(true, "Cleaning RAM...");
-        BtnCancel.IsEnabled = true;
-        BarProgress.IsIndeterminate = true;
-        TxtProgressPct.Text = string.Empty;
-        TxtProgressStep.Text = AppRuntime.IsStoreEdition
+        _viewModel.Operation.CanCancel = true;
+        _viewModel.Operation.IsIndeterminate = true;
+        _viewModel.Operation.PercentText = string.Empty;
+        _viewModel.Operation.StepText = AppRuntime.IsStoreEdition
             ? "Trimming idle working sets..."
             : "Running Standby Memory Cleaner...";
 

@@ -499,20 +499,20 @@
                             <!-- Progress Dock -->
                             <StackPanel x:Name="PanelProgress" Grid.Row="2" Visibility="Collapsed" Margin="0,12,0,0">
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock x:Name="TxtProgressStep" Text="Working..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Operation.StepText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock x:Name="TxtProgressPct" Text="0%" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentLavenderBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <Button x:Name="BtnCancel" Click="BtnCancel_Click" Style="{StaticResource PillButton}" Content="Cancel" Padding="10,2.5" FontSize="10.5"/>
+                                        <TextBlock Text="{Binding Operation.PercentText}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentLavenderBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Button Command="{Binding CancelCommand}" Style="{StaticResource PillButton}" Content="Cancel" Padding="10,2.5" FontSize="10.5"/>
                                     </StackPanel>
                                 </Grid>
-                                <ProgressBar x:Name="BarProgress" Style="{StaticResource FluentProgressBar}" Minimum="0" Maximum="100" Value="0"/>
+                                <ProgressBar Style="{StaticResource FluentProgressBar}" Minimum="0" Maximum="100" Value="{Binding Operation.ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding Operation.IsIndeterminate}"/>
                             </StackPanel>
                         </Grid>
                     </Border>
 
                     <!-- ACTION DOCK -->
                     <StackPanel Grid.Row="2">
-                        <Button x:Name="BtnScan" Click="BtnScan_Click" AutomationProperties.Name="Scan selected" Style="{StaticResource PrimaryMintButton}" Margin="0,0,0,8">
+                        <Button Command="{Binding ScanCommand}" AutomationProperties.Name="Scan selected" Style="{StaticResource PrimaryMintButton}" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="M10.5,3 A7.5,7.5 0 1,0 10.5,18 A7.5,7.5 0 1,0 10.5,3 Z M16,16 L21,21"
                                       Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"/>
@@ -525,7 +525,7 @@
                                 <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="BtnClean" Grid.Column="0" Click="BtnClean_Click" AutomationProperties.Name="Review and clean" Style="{StaticResource SecondaryDarkButton}">
+                            <Button Grid.Column="0" Command="{Binding CleanCommand}" AutomationProperties.Name="Review and clean" Style="{StaticResource SecondaryDarkButton}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M12,3 L14.2,9.2 L20.5,11.5 L14.2,13.8 L12,20 L9.8,13.8 L3.5,11.5 L9.8,9.2 Z"
                                           Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
