@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Version tag label (for manual dispatch builds)'
+        description: 'Version tag label (for manual dispatch builds). Leave empty to use the version in WinSmoothPro.csproj.'
         required: false
-        default: 'v1.2.2'
+        default: ''
 
 permissions:
   contents: write
@@ -57,7 +57,10 @@ jobs:
           } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
             $tag = $env:INPUT_TAG.Trim()
           } else {
-            $tag = "v1.2.2"
+            # WinSmoothPro.csproj is the single source of the app version.
+            $csprojVersion = [regex]::Match((Get-Content -Raw "WinSmoothPro.csproj"), '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+            if ([string]::IsNullOrWhiteSpace($csprojVersion)) { Write-Error "WinSmoothPro.csproj has no <Version>."; exit 1 }
+            $tag = "v$csprojVersion"
           }
 
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
@@ -88,6 +91,10 @@ jobs:
           "msix_version=$msixVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_artifact_signing=$($useArtifactSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if (-not $useArtifactSigning -and -not $usePfxSigning) {
+            Write-Error "No code-signing configuration found. Refusing to publish unsigned binaries."
+            exit 1
+          }
           Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
 
       - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 10 Desktop Runtime)
@@ -311,6 +318,7 @@ jobs:
           name: "WinSmooth Pro ${{ steps.meta.outputs.tag }}"
           body_path: ./release-assets/release-notes.md
           generate_release_notes: true
+          overwrite_files: false
           files: |
             ./release-assets/WinSmoothPro-*.exe
             ./release-assets/WinSmoothPro-*.msix
