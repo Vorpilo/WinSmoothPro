@@ -314,7 +314,7 @@ public static partial class CleanupEngine
 
     public static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems) CleanDirectoryContents(string rootDir, DateTime? cutoffUtc, CancellationToken cancellationToken)
     {
-        if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir))
+        if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir) || SafeDelete.ResolveFolder(rootDir) is not { } finalRoot)
         {
             return (0, 0, 0, []);
         }
@@ -357,14 +357,11 @@ public static partial class CleanupEngine
                         }
 
                         long len = info.Length;
-                        if ((attrs & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
+                        if (SafeDelete.TryDelete(file, finalRoot))
                         {
-                            File.SetAttributes(file, FileAttributes.Normal);
+                            freed += len;
+                            deleted++;
                         }
-
-                        File.Delete(file);
-                        freed += len;
-                        deleted++;
                     }
                     catch (OperationCanceledException)
                     {
@@ -433,10 +430,7 @@ public static partial class CleanupEngine
             string sub = dirsToRemove.Pop();
             try
             {
-                if (!IsReparsePoint(sub))
-                {
-                    Directory.Delete(sub, false);
-                }
+                SafeDelete.TryDelete(sub, finalRoot);
             }
             catch
             {
