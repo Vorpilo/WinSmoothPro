@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Xml.Linq;
 using WinSmoothPro.Services;
+using WinSmoothPro.ViewModels;
 using Xunit;
 
 namespace WinSmoothPro.Tests;
@@ -150,6 +151,18 @@ public sealed class CleanupTests
         Assert.False(options.CleanProtectedCaches);
         Assert.DoesNotContain(folders, f => f.Contains("Prefetch", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(folders, f => f.Contains("SoftwareDistribution", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TelemetryViewModelFlagsHighUsage()
+    {
+        var viewModel = new TelemetryViewModel();
+
+        viewModel.Update(new TelemetrySnapshot(100, 10, 90, 100, 50, 50.0));
+
+        Assert.Equal("90%", viewModel.RamPercentText);
+        Assert.True(viewModel.IsRamHigh);
+        Assert.False(viewModel.IsDiskHigh);
     }
 
     [Fact]

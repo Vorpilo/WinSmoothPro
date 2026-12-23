@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using WinSmoothPro.Services;
+using WinSmoothPro.ViewModels;
 
 namespace WinSmoothPro;
 
@@ -28,14 +29,10 @@ public partial class MainWindow : Window, IDisposable
     private readonly BoundedLogBuffer _runLog = new(500);
     private readonly BoundedLogBuffer _diagnosticLog = new(500);
     private readonly bool _isInitialized;
+    private readonly TelemetryViewModel _telemetry = new();
     private bool _isAdvancedMode;
     private bool _isBusy;
     private bool _isConfirming;
-    private int _lastRamPct = -1;
-    private int _lastDiskPct = -1;
-    private string _lastRamFreeText = string.Empty;
-    private string _lastDiskFreeText = string.Empty;
-    private string _lastDriveLabel = string.Empty;
     private ScanReport? _lastScan;
     private CancellationTokenSource? _operationCts;
     private RunLogWindow? _runLogWindow;
@@ -43,6 +40,7 @@ public partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
+        DataContext = _telemetry;
         Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
         TxtVersion.Text = AppInfo.VersionTag;
         _isInitialized = true;
@@ -128,48 +126,7 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
-    private void RefreshTelemetry()
-    {
-        TelemetrySnapshot snap = SystemTelemetry.Capture();
-        int ramPct = (int)Math.Min(snap.RamLoadPercent, 100u);
-        if (ramPct != _lastRamPct)
-        {
-            _lastRamPct = ramPct;
-            TxtRamPct.Text = $"{ramPct}%";
-            ArcRam.Data = RingGeometryHelper.CreateArc(ramPct);
-            ArcRam.SetResourceReference(Shape.StrokeProperty, ramPct >= 85 ? "WarnRingGradient" : "RamRingGradient");
-        }
-
-        string ramFreeText = $"{SystemTelemetry.FormatBytes(snap.AvailableRamBytes)} free of {SystemTelemetry.FormatBytes(snap.TotalRamBytes)}";
-        if (!string.Equals(ramFreeText, _lastRamFreeText, StringComparison.Ordinal))
-        {
-            _lastRamFreeText = ramFreeText;
-            TxtRamFree.Text = ramFreeText;
-        }
-
-        int diskPct = (int)Math.Round(Math.Clamp(snap.DiskUsedPercent, 0.0, 100.0));
-        if (diskPct != _lastDiskPct)
-        {
-            _lastDiskPct = diskPct;
-            TxtDiskPct.Text = $"{diskPct}%";
-            ArcDisk.Data = RingGeometryHelper.CreateArc(snap.DiskUsedPercent);
-            ArcDisk.SetResourceReference(Shape.StrokeProperty, diskPct >= 85 ? "WarnRingGradient" : "DiskRingGradient");
-        }
-
-        if (!string.Equals(snap.DriveLabel, _lastDriveLabel, StringComparison.Ordinal))
-        {
-            _lastDriveLabel = snap.DriveLabel;
-            TxtDiskDriveCode.Text = snap.DriveLabel;
-            TxtDiskLabel.Text = $"System Disk ({snap.DriveLabel})";
-        }
-
-        string diskFreeText = $"{SystemTelemetry.FormatBytes(snap.FreeDiskBytes)} free";
-        if (!string.Equals(diskFreeText, _lastDiskFreeText, StringComparison.Ordinal))
-        {
-            _lastDiskFreeText = diskFreeText;
-            TxtDiskFree.Text = diskFreeText;
-        }
-    }
+    private void RefreshTelemetry() => _telemetry.Update(SystemTelemetry.Capture());
 
     protected override void OnStateChanged(EventArgs e)
     {
