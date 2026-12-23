@@ -190,6 +190,60 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void CleanupNeverDeletesThroughAJunction()
+    {
+        var temp = Directory.CreateTempSubdirectory("wsjunction");
+        string root = Directory.CreateDirectory(Path.Combine(temp.FullName, "root")).FullName;
+        string outside = Directory.CreateDirectory(Path.Combine(temp.FullName, "outside")).FullName;
+        string keep = Path.Combine(outside, "keep.txt");
+        File.WriteAllText(keep, "keep");
+        string junction = Path.Combine(root, "link");
+        using (var mklink = System.Diagnostics.Process.Start("cmd.exe", $"/c mklink /J \"{junction}\" \"{outside}\""))
+        {
+            mklink.WaitForExit();
+            Assert.Equal(0, mklink.ExitCode);
+        }
+
+        try
+        {
+            string finalRoot = SafeDelete.ResolveFolder(root)!;
+
+            // Same path a delete would use if a folder were swapped after enumeration.
+            Assert.False(SafeDelete.TryDelete(Path.Combine(junction, "keep.txt"), finalRoot));
+            CleanupEngine.CleanDirectoryContents(root, null, CancellationToken.None);
+
+            Assert.True(File.Exists(keep));
+        }
+        finally
+        {
+            Directory.Delete(junction);
+            temp.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void CleanupRemovesReadOnlyFilesAndEmptyFolders()
+    {
+        var root = Directory.CreateTempSubdirectory("wsreadonly");
+        string sub = Directory.CreateDirectory(Path.Combine(root.FullName, "sub")).FullName;
+        string file = Path.Combine(sub, "old.tmp");
+        File.WriteAllText(file, "old");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = CleanupEngine.CleanDirectoryContents(root.FullName, null, CancellationToken.None);
+
+            Assert.Equal(1, result.filesDeleted);
+            Assert.False(Directory.Exists(sub));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
     public void DiagnosticLogRedactsUsernamesOnAnyDrive()
     {
         Assert.Equal(@"C:\Users\<user>\AppData\Local\Temp\a.tmp",
