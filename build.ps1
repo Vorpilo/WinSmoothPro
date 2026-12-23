@@ -41,9 +41,9 @@ try {
 
     [xml]$csproj = Get-Content -Raw (Join-Path $repoRoot 'WinSmoothPro.csproj')
     $versionNode = $csproj.SelectSingleNode('//PropertyGroup/Version')
-    $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '1.2.2' }
+    $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '' }
     if ([string]::IsNullOrWhiteSpace($version)) {
-        $version = '1.2.2'
+        throw 'WinSmoothPro.csproj must define <Version>. It is the single source of the app version.'
     }
     $tag = "v$version"
     $msixVersion = "$version.0"
@@ -53,8 +53,7 @@ try {
         @{ File = 'app.manifest'; Pattern = "version=`"$([regex]::Escape($msixVersion))`"" },
         @{ File = 'msix\Package.appxmanifest'; Pattern = "Version=`"$([regex]::Escape($msixVersion))`"" },
         @{ File = 'README.md'; Pattern = "WinSmoothPro-$([regex]::Escape($tag))-win-x64-portable\.exe" },
-        @{ File = 'CHANGELOG.md'; Pattern = "## \[$([regex]::Escape($version))\]" },
-        @{ File = '.github\workflows\release.yml'; Pattern = "default:\s*'$([regex]::Escape($tag))'" }
+        @{ File = 'CHANGELOG.md'; Pattern = "## \[$([regex]::Escape($version))\]" }
     )
     foreach ($check in $versionChecks) {
         $content = Get-Content -Raw (Join-Path $repoRoot $check.File)
@@ -62,6 +61,11 @@ try {
             Write-Error "Version mismatch in $($check.File): expected $tag ($msixVersion)."
             exit 1
         }
+    }
+    $releaseWorkflow = Get-Content -Raw (Join-Path $repoRoot '.github\workflows\release.yml')
+    if ($releaseWorkflow -match "(\`$tag\s*=\s*`"v\d|default:\s*'v\d)") {
+        Write-Error 'release.yml must not hard-code a version. It reads WinSmoothPro.csproj.'
+        exit 1
     }
 
     $licenseScript = Join-Path $repoRoot '.github\tools\check-third-party-licenses.ps1'

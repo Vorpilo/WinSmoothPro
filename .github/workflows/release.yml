@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Version tag label (for manual dispatch builds)'
+        description: 'Version tag label (for manual dispatch builds). Leave empty to use the version in WinSmoothPro.csproj.'
         required: false
-        default: 'v1.2.2'
+        default: ''
 
 permissions:
   contents: write
@@ -57,7 +57,10 @@ jobs:
           } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
             $tag = $env:INPUT_TAG.Trim()
           } else {
-            $tag = "v1.2.2"
+            # WinSmoothPro.csproj is the single source of the app version.
+            $csprojVersion = [regex]::Match((Get-Content -Raw "WinSmoothPro.csproj"), '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+            if ([string]::IsNullOrWhiteSpace($csprojVersion)) { Write-Error "WinSmoothPro.csproj has no <Version>."; exit 1 }
+            $tag = "v$csprojVersion"
           }
 
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
