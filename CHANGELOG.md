@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+- Cleanup now deletes through a verified file handle, so a folder swapped for a link during cleaning cannot cause deletion outside the cleanup folder.
+
 ## [1.2.1] - 2026-12-23
 
 ### Changed
