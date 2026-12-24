@@ -34,6 +34,31 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void ScanSummaryReportsTotalsAndApps()
+    {
+        var summary = ScanSummary.From(new ScanReport(1024, 0, 0, 0, ["Editor", "Browser"]));
+
+        Assert.Equal("1 KB", summary.Title);
+        Assert.Contains("Windows Temp: 1 KB", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("Visible User Apps to Close: 2", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("2 visible apps detected", summary.LogMessage, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, "Cleanup completed")]
+    [InlineData(3, "Cleanup completed with warnings")]
+    public void CleanSummaryTitleDependsOnSkippedFiles(int skipped, string expected)
+    {
+        var report = new CleanReport(1024, 5, skipped, 0, [], [], false, 0, false, null, 0, TimeSpan.FromSeconds(1), []);
+
+        var summary = CleanSummary.From(report);
+
+        Assert.Equal(expected, summary.Title);
+        Assert.Contains("Junk Freed: 1 KB (5 files)", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("RAM Optimization: Skipped", summary.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RepeatedTempFolderCountsOnce()
     {
         var folders = CleanupEngine.UniqueFolders([@"C:\Windows\Temp\", @"C:\WINDOWS\Temp", @"D:\Temp"]);
