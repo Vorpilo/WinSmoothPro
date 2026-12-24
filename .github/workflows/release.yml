@@ -20,6 +20,7 @@ jobs:
   build-and-release:
     name: Build Lite EXE, Portable EXE & Store MSIX (win-x64)
     runs-on: windows-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -220,7 +221,7 @@ jobs:
               Write-Error "Windows SDK signtool.exe not found on runner."
               exit 1
             }
-            Get-ChildItem "./release-assets/*.exe" | ForEach-Object {
+            Get-ChildItem "./release-assets/*" -Include *.exe,*.msix | ForEach-Object {
               & $signtool.FullName sign /fd SHA256 /f $certPath /p $env:CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $_.FullName
               if ($LASTEXITCODE -ne 0) {
                 Write-Error "signtool.exe failed for $($_.Name) with exit code $LASTEXITCODE"
