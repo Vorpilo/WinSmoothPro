@@ -92,7 +92,13 @@
                                 <TextBlock x:Name="TxtUpdatesLabel" Text="Updates" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="BtnProfiles" Click="BtnProfiles_Click" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,10,0" Content="Profiles: detecting..."/>
+                        <Button x:Name="BtnProfiles" Click="BtnProfiles_Click" AutomationProperties.Name="Show detected browser profiles" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M12,3 A4.5,4.5 0 1,0 12,12 A4.5,4.5 0 1,0 12,3 Z M3.5,21 C3.5,16.5 7,14 12,14 C17,14 20.5,16.5 20.5,21 Z"
+                                      Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtProfilesLabel" Text="Profiles: detecting..." VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Border Background="{DynamicResource SegmentTrackBgBrush}" BorderBrush="{DynamicResource SegmentTrackBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="BtnTabStandard" Click="BtnTabStandard_Click" Style="{StaticResource PillButton}" Content="Standard" BorderThickness="1" BorderBrush="Transparent" Padding="15,6.5"/>
