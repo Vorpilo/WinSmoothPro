@@ -268,14 +268,11 @@ public partial class MainWindow : Window, IDisposable
         {
             AppendLog($"Scan started: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             _lastScan = await CleanupEngine.ScanAsync(BuildOptions(), progress, _operationCts.Token);
-            TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(_lastScan.TotalBytes);
-            TxtPreviewDesc.Text = "Measured reclaimable space on this PC. Nothing has been deleted yet.";
-            TxtPreviewDetails.Text =
-                $"• Windows Temp: {SystemTelemetry.FormatBytes(_lastScan.NormalTempBytes)}\n" +
-                $"• Browser Caches: {SystemTelemetry.FormatBytes(_lastScan.BrowserCacheBytes)}\n" +
-                $"• System / Shader: {SystemTelemetry.FormatBytes(_lastScan.DetailedSystemBytes + _lastScan.ShaderThumbBytes)}\n" +
-                $"• Visible User Apps to Close: {_lastScan.RunningUserApps.Count}";
-            AppendLog($"Scan completed: {SystemTelemetry.FormatBytes(_lastScan.TotalBytes)} measured; {_lastScan.RunningUserApps.Count} visible apps detected.");
+            ScanSummary summary = ScanSummary.From(_lastScan);
+            TxtPreviewTitle.Text = summary.Title;
+            TxtPreviewDesc.Text = summary.Description;
+            TxtPreviewDetails.Text = summary.Details;
+            AppendLog(summary.LogMessage);
         }
         catch (OperationCanceledException)
         {
@@ -366,28 +363,10 @@ public partial class MainWindow : Window, IDisposable
             _lastScan = null;
             RefreshTelemetry();
 
-            string ramLine = report.MemoryResult is not null
-                ? $"• RAM Cleanup Measurement: {SystemTelemetry.FormatBytes(report.MemoryResult.BytesReclaimed)} available change ({report.MemoryResult.RamLoadBefore}% -> {report.MemoryResult.RamLoadAfter}% at cleanup time)\n" +
-                  $"• RAM After Cleanup: {SystemTelemetry.FormatBytes(report.MemoryResult.AvailableRamAfter)} available; dashboard remains live"
-                : "• RAM Optimization: Skipped";
-
-            TxtPreviewTitle.Text = report.FilesSkipped > 0 ? "Cleanup completed with warnings" : "Cleanup completed";
-            TxtPreviewDesc.Text = report.FilesSkipped > 0
-                ? "Some files could not be removed because they were locked or inaccessible."
-                : "Selected cleanup operations completed.";
-            TxtPreviewDetails.Text =
-                $"• Junk Freed: {SystemTelemetry.FormatBytes(report.TotalBytesFreed)} ({report.FilesDeleted} files)\n" +
-                $"• Files Skipped: {report.FilesSkipped}\n" +
-                $"• Background Apps Closed: {report.AppsClosed}\n" +
-                $"• Background Apps Still Open: {(report.AppsNotClosed.Count == 0 ? "None" : string.Join(", ", report.AppsNotClosed))}\n" +
-                $"{ramLine}\n" +
-                $"• DNS Cache: {(report.DnsFlushed ? "Flushed" : "Skipped")}\n" +
-                $"• DNS Attempts: {report.DnsAttempts}\n" +
-                $"• Skipped Items: {report.SkippedItems.Count}\n" +
-                $"• Recycle Bin: {(report.RecycleBinEmptied ? "Emptied" : "Skipped")}\n" +
-                $"• Scan estimate: {SystemTelemetry.FormatBytes(report.EstimatedBytes)}\n" +
-                $"• Cleanup duration: {report.Duration.TotalSeconds:0.0} seconds\n" +
-                string.Join("\n", report.Operations.Select(op => $"• {op.Operation}: {op.Status} ({op.Detail})"));
+            CleanSummary summary = CleanSummary.From(report);
+            TxtPreviewTitle.Text = summary.Title;
+            TxtPreviewDesc.Text = summary.Description;
+            TxtPreviewDetails.Text = summary.Details;
 
             foreach (CleanupOperationResult operation in report.Operations)
             {
