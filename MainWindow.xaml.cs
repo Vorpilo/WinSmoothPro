@@ -46,7 +46,7 @@ public partial class MainWindow : Window, IDisposable
         TxtVersion.Text = AppInfo.VersionTag;
         _viewModel.Selection.PropertyChanged += (_, _) => UpdateActionButtons();
         _browsers = CleanupEngine.DetectInstalledBrowsers();
-        BtnProfiles.Content = $"Profiles: {_browsers.Count} detected";
+        TxtProfilesLabel.Text = $"Profiles: {_browsers.Count} detected";
 
         UpdateEditionAndPrivilegeUi();
         UpdateThemeToggleUi();
