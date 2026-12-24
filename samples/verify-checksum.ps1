@@ -3,7 +3,7 @@
     Verifies the SHA-256 checksum of a downloaded WinSmoothPro executable against SHA256SUMS.txt.
 
 .EXAMPLE
-    .\verify-checksum.ps1 -ExePath ".\WinSmoothPro-v1.2.2-win-x64-portable.exe" -ChecksumFile ".\SHA256SUMS.txt"
+    .\verify-checksum.ps1 -ExePath ".\WinSmoothPro-v1.3.0-win-x64-portable.exe" -ChecksumFile ".\SHA256SUMS.txt"
 #>
 [CmdletBinding()]
 param(
