@@ -12,6 +12,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       changed: ${{ steps.compare.outputs.changed }}
     steps:
@@ -30,7 +31,7 @@ jobs:
           digest=$(jq -er --arg file "gitleaks_${version}_linux_x64.tar.gz" '.assets[] | select(.name == $file) | .digest | ltrimstr("sha256:")' "$RUNNER_TEMP/release.json")
           [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
           printf '%s %s\n' "$version" "$digest" > .github/tools/gitleaks.txt
-          channel=$(curl -fsSL --retry 3 https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json | jq -er '."releases-index" | map(select(."release-type" == "lts" and ."support-phase" == "active")) | max_by(."channel-version" | split(".") | map(tonumber)) | ."channel-version"')
+          channel=$(curl -fsSL --retry 3 --max-time 60 https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json | jq -er '."releases-index" | map(select(."release-type" == "lts" and ."support-phase" == "active")) | max_by(."channel-version" | split(".") | map(tonumber)) | ."channel-version"')
           [[ "$channel" =~ ^[0-9]+\.[0-9]+$ ]]
           echo "$channel.x" > .github/tools/dotnet.txt
           if git diff --quiet -- .github/tools; then
@@ -53,6 +54,7 @@ jobs:
       pull-requests: write
       actions: read
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Validate and explain the update decision
         env:
