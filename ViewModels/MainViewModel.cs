@@ -1,3 +1,7 @@
+using System.Threading;
+using System.Threading.Tasks;
+using WinSmoothPro.Services;
+
 namespace WinSmoothPro.ViewModels;
 
 public sealed class MainViewModel
@@ -26,4 +30,11 @@ public sealed class MainViewModel
     public RelayCommand ClearAllCommand { get; }
 
     public RelayCommand ResetDefaultsCommand { get; }
+
+    public static async Task<QuickStandbySummary> RunQuickStandbyAsync(CancellationToken cancellationToken)
+    {
+        bool includeStandby = !AppRuntime.IsStoreEdition;
+        MemoryCleanResult result = await NativeMemoryEngine.CleanMemoryAsync(includeStandby, cancellationToken);
+        return QuickStandbySummary.From(result, AppRuntime.IsStoreEdition);
+    }
 }

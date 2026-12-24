@@ -444,22 +444,13 @@ public partial class MainWindow : Window, IDisposable
 
         try
         {
-            bool includeStandby = !AppRuntime.IsStoreEdition;
-            MemoryCleanResult res = await NativeMemoryEngine.CleanMemoryAsync(includeStandby, _operationCts.Token);
+            QuickStandbySummary summary = await MainViewModel.RunQuickStandbyAsync(_operationCts.Token);
             RefreshTelemetry();
 
-            TxtPreviewTitle.Text = SystemTelemetry.FormatBytes(res.BytesReclaimed);
-            TxtPreviewDesc.Text = res.KernelStandbyPurged
-                ? "Standby Memory List and idle working sets purged cleanly."
-                : AppRuntime.IsStoreEdition
-                    ? "Idle process working sets trimmed."
-                    : "Idle working sets trimmed (Administrator mode adds kernel Standby List purge).";
-            TxtPreviewDetails.Text =
-                $"• Processes Trimmed: {res.ProcessesTrimmed}\n" +
-                $"• RAM Load at cleanup: {res.RamLoadBefore}% -> {res.RamLoadAfter}%\n" +
-                $"• Available RAM after cleanup: {SystemTelemetry.FormatBytes(res.AvailableRamAfter)}\n" +
-                "• The dashboard continues showing the current live value.";
-            AppendLog($"Memory cleanup completed: {res.ProcessesTrimmed} processes trimmed, {SystemTelemetry.FormatBytes(res.BytesReclaimed)} available change.");
+            TxtPreviewTitle.Text = summary.Title;
+            TxtPreviewDesc.Text = summary.Description;
+            TxtPreviewDetails.Text = summary.Details;
+            AppendLog(summary.LogMessage);
         }
         catch (OperationCanceledException)
         {
