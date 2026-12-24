@@ -12,6 +12,28 @@ namespace WinSmoothPro.Tests;
 public sealed class CleanupTests
 {
     [Fact]
+    public void QuickStandbySummaryReportsKernelPurge()
+    {
+        var summary = QuickStandbySummary.From(new MemoryCleanResult(12, true, 1024, 70, 60, 2048, 3072), isStoreEdition: false);
+
+        Assert.Equal("1 KB", summary.Title);
+        Assert.Equal("Standby Memory List and idle working sets purged cleanly.", summary.Description);
+        Assert.Contains("Processes Trimmed: 12", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("70% -> 60%", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("12 processes trimmed", summary.LogMessage, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, "Idle process working sets trimmed.")]
+    [InlineData(false, "Idle working sets trimmed (Administrator mode adds kernel Standby List purge).")]
+    public void QuickStandbySummaryWithoutKernelPurgeDependsOnEdition(bool isStoreEdition, string expected)
+    {
+        var summary = QuickStandbySummary.From(new MemoryCleanResult(1, false, 0, 50, 50, 0, 0), isStoreEdition);
+
+        Assert.Equal(expected, summary.Description);
+    }
+
+    [Fact]
     public void RepeatedTempFolderCountsOnce()
     {
         var folders = CleanupEngine.UniqueFolders([@"C:\Windows\Temp\", @"C:\WINDOWS\Temp", @"D:\Temp"]);
