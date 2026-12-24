@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -302,39 +301,17 @@ public partial class MainWindow : Window, IDisposable
             return;
         }
 
-        if (opts.KillBackgroundApps || opts.EmptyRecycleBin || opts.CleanProtectedCaches)
+        if (CleanupConfirmation.IsRequired(opts))
         {
             _isConfirming = true;
             UpdateActionButtons();
             bool confirmed;
             try
             {
-                var prompt = new StringBuilder("Review before proceeding:\n\n");
-                if (opts.KillBackgroundApps)
-                {
-                    List<string> apps = await Task.Run(ProcessManager.GetRunningUserAppNames);
-                    string appList = apps.Count > 0 ? string.Join(", ", apps.Take(10)) : "None detected";
-                    if (apps.Count > 10)
-                    {
-                        appList += $" (+{apps.Count - 10} more)";
-                    }
-
-                    prompt.AppendLine(CultureInfo.CurrentCulture,
-                        $"• Save open work: WinSmooth Pro will gracefully close {apps.Count} visible user app(s): {appList}.");
-                }
-
-                if (opts.EmptyRecycleBin)
-                {
-                    prompt.AppendLine("• Recycle Bin: Items in the Recycle Bin will be permanently deleted across all drives.");
-                }
-
-                if (opts.CleanProtectedCaches)
-                {
-                    prompt.AppendLine("• Prefetch & Windows Update cache: Apps may start slower for a while and updates may download again. Do not continue while Windows is updating.");
-                }
-
-                prompt.Append("\nCore Windows OS services remain protected.\nContinue with cleanup?");
-                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", prompt.ToString());
+                List<string> apps = opts.KillBackgroundApps
+                    ? await Task.Run(ProcessManager.GetRunningUserAppNames)
+                    : [];
+                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", CleanupConfirmation.BuildPrompt(opts, apps));
             }
             finally
             {
