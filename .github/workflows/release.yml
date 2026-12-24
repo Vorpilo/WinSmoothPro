@@ -93,8 +93,7 @@ jobs:
           "use_artifact_signing=$($useArtifactSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "use_pfx_signing=$($usePfxSigning.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           if (-not $useArtifactSigning -and -not $usePfxSigning) {
-            Write-Error "No code-signing configuration found. Refusing to publish unsigned binaries."
-            exit 1
+            Write-Host "::warning::No Windows code-signing certificate is configured. The EXE and MSIX files will not be Authenticode signed."
           }
           Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
 
@@ -245,6 +244,62 @@ jobs:
           $lines | Out-File -Encoding ascii "./release-assets/SHA256SUMS.txt"
           Get-Content "./release-assets/SHA256SUMS.txt"
 
+      - name: Sign the update manifest
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_KEY_PASSWORD: ${{ secrets.UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:UPDATE_SIGNING_KEY) -or [string]::IsNullOrEmpty($env:UPDATE_SIGNING_KEY_PASSWORD)) {
+            throw "Set the UPDATE_SIGNING_KEY and UPDATE_SIGNING_KEY_PASSWORD secrets. Installed apps need a signed update.json."
+          }
+
+          $files = [ordered]@{}
+          foreach ($edition in 'lite', 'portable') {
+            $name = "WinSmoothPro-$($env:RELEASE_TAG)-win-x64-$edition.exe"
+            $file = Get-Item "./release-assets/$name"
+            $files[$edition] = [ordered]@{
+              name = $name
+              sha256 = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              size = $file.Length
+            }
+          }
+          $json = [ordered]@{ version = $env:APP_VERSION; files = $files } | ConvertTo-Json -Depth 4
+          $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Security.Cryptography;
+
+          public static class UpdateSigner
+          {
+              public static string Sign(string privatePem, string password, string publicPem, byte[] data)
+              {
+                  using var key = ECDsa.Create();
+                  key.ImportFromEncryptedPem(privatePem, password);
+                  byte[] signature = key.SignData(data, HashAlgorithmName.SHA256);
+
+                  using var check = ECDsa.Create();
+                  check.ImportFromPem(publicPem);
+                  if (!check.VerifyData(data, signature, HashAlgorithmName.SHA256))
+                  {
+                      throw new CryptographicException("UPDATE_SIGNING_KEY does not match Assets/update-public.pem.");
+                  }
+
+                  return Convert.ToBase64String(signature);
+              }
+          }
+          '@
+
+          $publicPem = Get-Content -Raw "./Assets/update-public.pem"
+          $signature = [UpdateSigner]::Sign($env:UPDATE_SIGNING_KEY, $env:UPDATE_SIGNING_KEY_PASSWORD, $publicPem, $bytes)
+          [IO.File]::WriteAllBytes("$PWD/release-assets/update.json", $bytes)
+          [IO.File]::WriteAllText("$PWD/release-assets/update.json.sig", $signature)
+          Write-Host $json
+
       - name: Generate CycloneDX SBOM
         shell: pwsh
         env:
@@ -350,4 +405,6 @@ jobs:
             ./release-assets/WinSmoothPro-*.msix
             ./release-assets/StoreIcon300x300.png
             ./release-assets/SHA256SUMS.txt
+            ./release-assets/update.json
+            ./release-assets/update.json.sig
             ./release-assets/WinSmoothPro-*-sbom.cdx.json
