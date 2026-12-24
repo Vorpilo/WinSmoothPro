@@ -142,6 +142,59 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void AppCacheLocatorFindsOnlyKnownCacheLayouts()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string app = root.CreateSubdirectory("Vendor/App").FullName;
+            Directory.CreateDirectory(Path.Combine(app, "Code Cache"));
+            Directory.CreateDirectory(Path.Combine(app, "Partitions", "web"));
+            File.WriteAllText(Path.Combine(app, "Local State"), "{}");
+            root.CreateSubdirectory("Chat/LocalCache");
+            string browser = root.CreateSubdirectory("Browser/User Data").FullName;
+            Directory.CreateDirectory(Path.Combine(browser, "Default"));
+            File.WriteAllText(Path.Combine(browser, "Local State"), "{}");
+            var excluded = new HashSet<string>([browser], StringComparer.OrdinalIgnoreCase);
+
+            string found = Assert.Single(AppCacheLocator.FindChromiumFolders(root.FullName, 6, excluded, TestContext.Current.CancellationToken));
+            var caches = AppCacheLocator.GetChromiumCaches(found, includeSiteData: false).ToList();
+
+            Assert.Equal(app, found);
+            Assert.Contains(Path.Combine(app, "Code Cache"), caches);
+            Assert.Contains(Path.Combine(app, "Partitions", "web", "Cache"), caches);
+            Assert.DoesNotContain(caches, folder => folder.Contains("Local Storage", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(caches, folder => folder.Contains("Service Worker", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UvIndexIsCleanedBeforeItsPackages()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            foreach (string name in new[] { "archive-v0", "wheels-v5", "environments-v2" })
+            {
+                root.CreateSubdirectory(name);
+            }
+
+            var folders = AppCacheLocator.GetUvFolders(root.FullName);
+
+            Assert.Equal(3, folders.Count);
+            Assert.Equal("archive-v0", Path.GetFileName(folders[^1]));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void RepeatedTempFolderCountsOnce()
     {
         var folders = CleanupEngine.UniqueFolders([@"C:\Windows\Temp\", @"C:\WINDOWS\Temp", @"D:\Temp"]);

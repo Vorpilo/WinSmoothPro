@@ -28,16 +28,18 @@ public sealed record CleanupOptions(
     bool RunStandbyMemoryCleaner,
     bool QuickRamTrimOnly,
     List<BrowserProfileInfo> Browsers,
-    bool CleanProtectedCaches = false);
+    bool CleanProtectedCaches = false,
+    bool CleanAppCaches = false);
 
 public sealed record ScanReport(
     long NormalTempBytes,
     long BrowserCacheBytes,
     long DetailedSystemBytes,
     long ShaderThumbBytes,
-    List<string> RunningUserApps)
+    List<string> RunningUserApps,
+    long AppCacheBytes = 0)
 {
-    public long TotalBytes => NormalTempBytes + BrowserCacheBytes + DetailedSystemBytes + ShaderThumbBytes;
+    public long TotalBytes => NormalTempBytes + BrowserCacheBytes + DetailedSystemBytes + ShaderThumbBytes + AppCacheBytes;
 }
 
 public sealed record CleanReport(
@@ -74,10 +76,7 @@ public static partial class CleanupEngine
     // Newer temp files may belong to a running installer or an unfinished task.
     private static readonly TimeSpan TempMinimumAge = TimeSpan.FromHours(24);
 
-    private static readonly string[] ChromiumCacheSubdirs =
-    [
-        "Cache", "Code Cache", "GPUCache", "ShaderCache", @"Service Worker\CacheStorage"
-    ];
+    private static readonly string[] FirefoxCacheSubdirs = ["cache2", "startupCache", "thumbnails"];
 
     private static readonly EnumerationOptions SafeEnumOpts = new()
     {
@@ -181,6 +180,15 @@ public static partial class CleanupEngine
         string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         yield return Path.Combine(localApp, "D3DSCache");
         yield return Path.Combine(localApp, @"NVIDIA\DXCache");
+        yield return Path.Combine(localApp, @"NVIDIA\GLCache");
+        yield return Path.Combine(localApp, @"AMD\DxCache");
+        yield return Path.Combine(localApp, @"AMD\DxcCache");
+        yield return Path.Combine(localApp, @"AMD\GLCache");
+        yield return Path.Combine(localApp, @"AMD\VkCache");
+
+        string localLow = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"AppData\LocalLow");
+        yield return Path.Combine(localLow, @"NVIDIA\PerDriverVersion\DXCache");
+        yield return Path.Combine(localLow, @"Intel\ShaderCache");
     }
 
     private static IEnumerable<string> GetBrowserCacheFolders(IEnumerable<BrowserProfileInfo> browsers) =>
@@ -194,31 +202,37 @@ public static partial class CleanupEngine
             {
                 foreach (string profileDir in SafeGetDirectories(browser.BasePath))
                 {
-                    yield return Path.Combine(profileDir, "cache2");
+                    foreach (string sub in FirefoxCacheSubdirs)
+                    {
+                        yield return Path.Combine(profileDir, sub);
+                    }
                 }
             }
             else
             {
-                foreach (string sub in ChromiumCacheSubdirs)
+                foreach (string folder in GetBrowserDataFolders(browser).SelectMany(root => AppCacheLocator.GetChromiumCaches(root, includeSiteData: true)))
                 {
-                    yield return Path.Combine(browser.BasePath, sub);
-                }
-
-                foreach (string profileDir in SafeGetDirectories(browser.BasePath))
-                {
-                    string name = Path.GetFileName(profileDir);
-                    if (name.Equals("Default", StringComparison.OrdinalIgnoreCase) ||
-                        name.StartsWith("Profile ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        foreach (string sub in ChromiumCacheSubdirs)
-                        {
-                            yield return Path.Combine(profileDir, sub);
-                        }
-                    }
+                    yield return folder;
                 }
             }
         }
     }
+
+    // Opera keeps part of its cache in a second folder with the same name under Roaming.
+    private static IEnumerable<string> GetBrowserDataFolders(BrowserProfileInfo browser)
+    {
+        yield return browser.BasePath;
+
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + Path.DirectorySeparatorChar;
+        if (browser.BasePath.StartsWith(local, StringComparison.OrdinalIgnoreCase))
+        {
+            string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            yield return Path.Combine(roaming, browser.BasePath[local.Length..]);
+        }
+    }
+
+    private static AppCacheResult FindAppCaches(CleanupOptions opts, CancellationToken cancellationToken) =>
+        AppCacheLocator.Find(opts.Browsers.SelectMany(GetBrowserDataFolders), cancellationToken);
 
     private static string[] SafeGetDirectories(string path)
     {
@@ -466,6 +480,14 @@ public static partial class CleanupEngine
                 browserBytes = GetBrowserCacheFolders(opts.Browsers).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
+            long appBytes = 0;
+            if (opts.CleanAppCaches)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report((74, "Finding app and developer tool caches..."));
+                appBytes = UniqueFolders(FindAppCaches(opts, cancellationToken).Folders).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
+            }
+
             long sysBytes = 0;
             if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)
             {
@@ -483,7 +505,7 @@ public static partial class CleanupEngine
             }
 
             progress?.Report((100, "Scan complete."));
-            return new ScanReport(tempBytes, browserBytes, sysBytes, shaderBytes, runningApps);
+            return new ScanReport(tempBytes, browserBytes, sysBytes, shaderBytes, runningApps, appBytes);
         }, cancellationToken);
     }
 
@@ -517,7 +539,7 @@ public static partial class CleanupEngine
 
         await Task.Run(() =>
         {
-            void CleanGroup(string name, int percent, string message, IEnumerable<string> folders, DateTime? cutoffUtc = null)
+            void CleanGroup(string name, int percent, string message, IEnumerable<string> folders, DateTime? cutoffUtc = null, IReadOnlyList<SkippedCleanupItem>? leftAlone = null)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var operationTimer = Stopwatch.StartNew();
@@ -535,6 +557,13 @@ public static partial class CleanupEngine
                     skippedItems.AddRange(items);
                 }
 
+                if (leftAlone is not null)
+                {
+                    totalSkipped += leftAlone.Count;
+                    opSkipped += leftAlone.Count;
+                    skippedItems.AddRange(leftAlone);
+                }
+
                 operationTimer.Stop();
                 operations.Add(new CleanupOperationResult(name, opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
             }
@@ -547,6 +576,12 @@ public static partial class CleanupEngine
             if (opts.CleanBrowsers)
             {
                 CleanGroup("Browser Cache", 55, "Cleaning all internet browser caches...", GetBrowserCacheFolders(opts.Browsers));
+            }
+
+            if (opts.CleanAppCaches)
+            {
+                AppCacheResult caches = FindAppCaches(opts, cancellationToken);
+                CleanGroup("App Caches", 64, "Cleaning app and developer tool caches...", UniqueFolders(caches.Folders), leftAlone: caches.LeftAlone);
             }
 
             if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)

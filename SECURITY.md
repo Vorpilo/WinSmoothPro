@@ -13,7 +13,7 @@ Only the latest stable release of **WinSmooth Pro** (`.NET 10.0 LTS`) receives s
 
 Because **WinSmooth Pro** interacts with Windows processes, temporary folders, and native memory APIs, we enforce strict safety boundaries:
 
-- **No Telemetry or Network Calls:** WinSmooth Pro runs 100% locally. It does not phone home, collect analytics, or upload system information. See [PRIVACY.md](PRIVACY.md).
+- **No Telemetry:** WinSmooth Pro runs locally and does not collect analytics or upload system information. The only network use is the optional update check in the Lite and Portable editions, which downloads signed updates from GitHub. See [PRIVACY.md](PRIVACY.md).
 - **Standard User by Default (`asInvoker`) & Store Isolation:** The application manifest uses `asInvoker`. In standalone desktop builds, elevation (`runas`) is strictly opt-in via the in-app **Standard User (Elevate)** button. In the Microsoft Store MSIX build (`-p:StoreEdition=true`), in-app UAC self-elevation and kernel Standby List purging are compiled out completely.
 - **Zero Child-Process Spawning for Cleanup:** DNS resolver cache flushing uses native `dnsapi.dll!DnsFlushResolverCache` instead of spawning `ipconfig.exe`.
 - **Least-Privilege Native Interop:** `Services/NativeMemoryEngine.cs` uses `.NET 10` `[LibraryImport]` with minimal process permissions (`PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA`), closes all native handles in `finally`, and reverts elevated privileges (`SeProfileSingleProcessPrivilege`, `SeIncreaseQuotaPrivilege`) immediately after desktop standby list purge finishes.
