@@ -60,6 +60,7 @@ public partial class MainWindow : Window, IDisposable
         ThemeManager.ThemeChanged += OnThemeChanged;
         SourceInitialized += (_, _) => WindowHelper.EnableDarkTitleBar(this);
         PreviewKeyDown += MainWindow_PreviewKeyDown;
+        InitializeUpdates();
     }
 
     private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)

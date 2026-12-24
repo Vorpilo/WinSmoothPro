@@ -85,6 +85,13 @@
                                 <TextBlock Text="About" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="BtnUpdates" Click="BtnUpdates_Click" Visibility="Collapsed" AutomationProperties.Name="Check for updates" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M11,3 H13 V12 L16.5,8.5 L18,10 L12,16 L6,10 L7.5,8.5 L11,12 Z M4,18 H20 V20 H4 Z"
+                                      Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtUpdatesLabel" Text="Updates" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="BtnProfiles" Click="BtnProfiles_Click" Style="{StaticResource PillButton}" Padding="11,7" Margin="0,0,10,0" Content="Profiles: detecting..."/>
                         <Border Background="{DynamicResource SegmentTrackBgBrush}" BorderBrush="{DynamicResource SegmentTrackBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
                             <StackPanel Orientation="Horizontal">
@@ -357,7 +364,7 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="Local-first privacy &amp; protected OS guardrails" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentHighlightTextBrush}"/>
-                                    <TextBlock Text="Runs 100% locally with zero telemetry. Core Windows services stay protected, and bookmarks &amp; passwords remain untouched."
+                                    <TextBlock Text="Runs locally with zero telemetry. Core Windows services stay protected, and bookmarks &amp; passwords remain untouched."
                                                FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </Grid>

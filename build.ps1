@@ -117,6 +117,7 @@ try {
             -c Release `
             -r win-x64 `
             --self-contained false `
+            -p:UpdateEdition=lite `
             -p:Version=$version `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=false `
@@ -135,6 +136,7 @@ try {
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=true `
+            -p:UpdateEdition=portable `
             -p:DebugType=none `
             -p:DebugSymbols=false `
             -p:SatelliteResourceLanguages=en `
