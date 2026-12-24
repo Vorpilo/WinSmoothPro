@@ -12,8 +12,8 @@ public sealed record ScanSummary(string Title, string Description, string Detail
             $"• Browser Caches: {SystemTelemetry.FormatBytes(scan.BrowserCacheBytes)}\n" +
             $"• App Caches: {SystemTelemetry.FormatBytes(scan.AppCacheBytes)}\n" +
             $"• System / Shader: {SystemTelemetry.FormatBytes(scan.DetailedSystemBytes + scan.ShaderThumbBytes)}\n" +
-            $"• Visible User Apps to Close: {scan.RunningUserApps.Count}";
-        string logMessage = $"Scan completed: {total} measured; {scan.RunningUserApps.Count} visible apps detected.";
+            $"• Apps to Close: {scan.RunningUserApps.Count}";
+        string logMessage = $"Scan completed: {total} measured; {scan.RunningUserApps.Count} running apps detected.";
 
         return new ScanSummary(total, "Measured reclaimable space on this PC. Nothing has been deleted yet.", details, logMessage);
     }

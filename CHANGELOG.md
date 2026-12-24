@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - New "App & developer caches" option, on by default: cleans the rebuildable caches of Electron and WebView2 apps (such as Claude, Discord and Teams), NuGet, npm, pip, uv, pnpm and Go.
 - Browser cleaning now also covers component, shader and shared-dictionary caches, Opera's second data folder, and Firefox startup and thumbnail caches.
 - Shader cleaning now also covers AMD, Intel and more NVIDIA folders.
+- The run log now names the apps that were closed or kept running.
+
+### Changed
+- "Close all apps first" now closes every app before cleaning starts, including tray apps, terminals, editors, Store apps and File Explorer windows. Windows, security, driver, VPN and accessibility programs keep running.
+- You are warned to save your work first, and asked again before an app that keeps a window open is stopped. Choosing No cancels the cleanup.
+
+### Fixed
+- The diagnostics no longer count a successful first DNS flush as a retry.
 
 ## [1.3.1] - 2026-12-24
 
