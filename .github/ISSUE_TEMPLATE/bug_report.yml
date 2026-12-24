@@ -13,7 +13,7 @@ body:
     attributes:
       label: WinSmooth Pro Version
       description: Which release tag or build are you running?
-      placeholder: "v1.2.2"
+      placeholder: "v1.3.0"
     validations:
       required: true
 
