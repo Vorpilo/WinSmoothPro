@@ -250,6 +250,31 @@ jobs:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           APP_VERSION: ${{ steps.meta.outputs.version }}
         run: |
+          # List every NuGet package the app resolves, including transitive ones.
+          $listing = dotnet list WinSmoothPro.csproj package --include-transitive --format json
+          if ($LASTEXITCODE -ne 0) { throw "dotnet list package failed." }
+          $packages = $listing | ConvertFrom-Json
+          if (-not $packages) { throw "No package data returned for the SBOM." }
+
+          $components = @{}
+          foreach ($project in $packages.projects) {
+            foreach ($framework in $project.frameworks) {
+              $all = @($framework.topLevelPackages) + @($framework.transitivePackages)
+              foreach ($pkg in $all) {
+                if (-not $pkg) { continue }
+                $version = if ($pkg.resolvedVersion) { $pkg.resolvedVersion } else { $pkg.requestedVersion }
+                $key = "$($pkg.id)@$version"
+                $components[$key] = @{
+                  type = "library"
+                  name = $pkg.id
+                  version = $version
+                  purl = "pkg:nuget/$($pkg.id)@$version"
+                }
+              }
+            }
+          }
+          if ($components.Count -eq 0) { throw "The SBOM would contain no components." }
+
           $sbom = @{
             bomFormat = "CycloneDX"
             specVersion = "1.5"
@@ -263,7 +288,7 @@ jobs:
                 licenses = @(@{ license = @{ id = "GPL-3.0-only" } })
               }
             }
-            components = @()
+            components = @($components.GetEnumerator() | Sort-Object Name | ForEach-Object { $_.Value })
           }
           $sbom | ConvertTo-Json -Depth 6 | Out-File -Encoding utf8NoBOM "./release-assets/WinSmoothPro-$($env:RELEASE_TAG)-sbom.cdx.json"
 
