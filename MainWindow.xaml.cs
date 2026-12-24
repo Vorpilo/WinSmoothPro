@@ -286,6 +286,13 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
+    // Called from the cleanup thread, so the question is shown on the window's own thread.
+    private Task<bool> ConfirmForceCloseAsync(IReadOnlyList<string> openApps) =>
+        Dispatcher.InvokeAsync(() => ThemedDialog.Confirm(
+            this,
+            $"{AppInfo.DisplayName} — Apps Still Open",
+            CleanupConfirmation.BuildForceClosePrompt(openApps))).Task;
+
     private async void RunClean()
     {
         if (_isBusy || _isConfirming)
@@ -309,9 +316,9 @@ public partial class MainWindow : Window, IDisposable
             bool confirmed;
             try
             {
-                List<string> apps = opts.KillBackgroundApps
-                    ? await Task.Run(ProcessManager.GetRunningUserAppNames)
-                    : [];
+                UserAppList apps = opts.KillBackgroundApps
+                    ? await Task.Run(ProcessManager.GetUserApps)
+                    : new UserAppList([], []);
                 confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", CleanupConfirmation.BuildPrompt(opts, apps));
             }
             finally
@@ -337,7 +344,7 @@ public partial class MainWindow : Window, IDisposable
         {
             AppendLog($"Cleanup started: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             long estimatedBytes = _lastScan?.TotalBytes ?? 0;
-            CleanReport report = await CleanupEngine.ExecuteCleanAsync(opts, progress, estimatedBytes, _operationCts.Token);
+            CleanReport report = await CleanupEngine.ExecuteCleanAsync(opts, progress, estimatedBytes, ConfirmForceCloseAsync, _operationCts.Token);
             _lastScan = null;
             RefreshTelemetry();
 
@@ -355,7 +362,7 @@ public partial class MainWindow : Window, IDisposable
                     operation.Status,
                     operation.Detail,
                     operation.Duration,
-                    retryCount: operation.Operation == "DNS Flush" ? report.DnsAttempts : 0,
+                    retryCount: operation.Operation == "DNS Flush" ? Math.Max(0, report.DnsAttempts - 1) : 0,
                     remediation: operation.Operation == "DNS Flush" && operation.Status == "Failed"
                         ? "Check that the Windows DNS Client service is running and try again."
                         : null);

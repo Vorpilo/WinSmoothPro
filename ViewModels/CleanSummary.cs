@@ -19,8 +19,8 @@ public sealed record CleanSummary(string Title, string Description, string Detai
         string details =
             $"• Junk Freed: {SystemTelemetry.FormatBytes(report.TotalBytesFreed)} ({report.FilesDeleted} files)\n" +
             $"• Files Skipped: {report.FilesSkipped}\n" +
-            $"• Background Apps Closed: {report.AppsClosed}\n" +
-            $"• Background Apps Still Open: {(report.AppsNotClosed.Count == 0 ? "None" : string.Join(", ", report.AppsNotClosed))}\n" +
+            $"• Apps Closed: {report.AppsClosed}\n" +
+            $"• Apps Still Running: {(report.AppsNotClosed.Count == 0 ? "None" : string.Join(", ", report.AppsNotClosed))}\n" +
             $"{ramLine}\n" +
             $"• DNS Cache: {(report.DnsFlushed ? "Flushed" : "Skipped")}\n" +
             $"• DNS Attempts: {report.DnsAttempts}\n" +

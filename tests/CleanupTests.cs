@@ -42,8 +42,8 @@ public sealed class CleanupTests
 
         Assert.Equal("1 KB", summary.Title);
         Assert.Contains("Windows Temp: 1 KB", summary.Details, StringComparison.Ordinal);
-        Assert.Contains("Visible User Apps to Close: 2", summary.Details, StringComparison.Ordinal);
-        Assert.Contains("2 visible apps detected", summary.LogMessage, StringComparison.Ordinal);
+        Assert.Contains("Apps to Close: 2", summary.Details, StringComparison.Ordinal);
+        Assert.Contains("2 running apps detected", summary.LogMessage, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -74,10 +74,11 @@ public sealed class CleanupTests
         var options = new CleanupOptions(true, false, false, false, false, false, true, false, false, []);
         string[] apps = [.. Enumerable.Range(1, 12).Select(i => $"App{i}")];
 
-        string prompt = CleanupConfirmation.BuildPrompt(options, apps);
+        string prompt = CleanupConfirmation.BuildPrompt(options, new UserAppList(apps, ["claude"]));
 
         Assert.True(CleanupConfirmation.IsRequired(options));
-        Assert.Contains("close 12 visible user app(s)", prompt, StringComparison.Ordinal);
+        Assert.StartsWith("SAVE YOUR WORK FIRST", prompt, StringComparison.Ordinal);
+        Assert.Contains("In the background: claude", prompt, StringComparison.Ordinal);
         Assert.Contains("App10 (+2 more)", prompt, StringComparison.Ordinal);
         Assert.Contains("Recycle Bin", prompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Prefetch", prompt, StringComparison.Ordinal);
@@ -194,6 +195,21 @@ public sealed class CleanupTests
         }
     }
 
+    [Theory]
+    [InlineData("claude", @"C:\Program Files\WindowsApps\Claude_1\app\claude.exe", false, true)]
+    [InlineData("WindowsTerminal", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1\WindowsTerminal.exe", true, true)]
+    [InlineData("WINWORD", @"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE", true, true)]
+    [InlineData("notepad", @"C:\Windows\System32\notepad.exe", true, true)]
+    [InlineData("backgroundtool", @"C:\Windows\System32\backgroundtool.exe", false, false)]
+    [InlineData("explorer", @"C:\Windows\explorer.exe", true, false)]
+    [InlineData("AvastUI", @"C:\Program Files\Avast Software\Avast\AvastUI.exe", true, false)]
+    [InlineData("nvcontainer", @"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe", false, false)]
+    [InlineData("nvda", @"C:\Program Files (x86)\NVDA\nvda.exe", false, false)]
+    [InlineData("AppSetup", @"C:\Users\Me\Downloads\AppSetup.exe", true, false)]
+    [InlineData("unknown", null, false, false)]
+    public void OnlyUserAppsAreClosed(string name, string? path, bool hasWindow, bool expected) =>
+        Assert.Equal(expected, ProcessManager.IsUserApp(name, path, hasWindow, @"C:\Windows"));
+
     [Fact]
     public void RepeatedTempFolderCountsOnce()
     {
@@ -208,7 +224,7 @@ public sealed class CleanupTests
         cancellation.Cancel();
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            ProcessManager.ShutdownUserAndBackgroundAppsAsync(cancellation.Token));
+            ProcessManager.CloseUserAppsAsync(cancellationToken: cancellation.Token));
     }
 
     [Fact]

@@ -461,7 +461,12 @@ public static partial class CleanupEngine
         {
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Report((15, "Checking running user & startup apps..."));
-            List<string> runningApps = opts.KillBackgroundApps ? ProcessManager.GetRunningUserAppNames() : [];
+            List<string> runningApps = [];
+            if (opts.KillBackgroundApps)
+            {
+                UserAppList apps = ProcessManager.GetUserApps();
+                runningApps = [.. apps.Open, .. apps.Background];
+            }
 
             long tempBytes = 0;
             if (opts.CleanNormalTemp)
@@ -509,7 +514,7 @@ public static partial class CleanupEngine
         }, cancellationToken);
     }
 
-    public static async Task<CleanReport> ExecuteCleanAsync(CleanupOptions opts, IProgress<(int pct, string msg)>? progress = null, long estimatedBytes = 0, CancellationToken cancellationToken = default)
+    public static async Task<CleanReport> ExecuteCleanAsync(CleanupOptions opts, IProgress<(int pct, string msg)>? progress = null, long estimatedBytes = 0, Func<IReadOnlyList<string>, Task<bool>>? confirmForceClose = null, CancellationToken cancellationToken = default)
     {
         var timer = Stopwatch.StartNew();
         var operations = new List<CleanupOperationResult>();
@@ -520,15 +525,15 @@ public static partial class CleanupEngine
         {
             cancellationToken.ThrowIfCancellationRequested();
             var appTimer = Stopwatch.StartNew();
-            progress?.Report((15, "Closing user & startup background apps safely..."));
-            ProcessCloseReport closeReport = await ProcessManager.ShutdownUserAndBackgroundAppsAsync(cancellationToken).ConfigureAwait(false);
+            progress?.Report((15, "Closing open and background apps..."));
+            ProcessCloseReport closeReport = await ProcessManager.CloseUserAppsAsync(confirmForceClose, cancellationToken).ConfigureAwait(false);
             appTimer.Stop();
-            appsClosed = closeReport.Closed;
+            appsClosed = closeReport.Closed.Count;
             appsNotClosed.AddRange(closeReport.NotClosed);
             operations.Add(new CleanupOperationResult(
                 "Background Applications",
                 appsNotClosed.Count == 0 ? "Completed" : "Partial",
-                $"{appsClosed} closed; {appsNotClosed.Count} remained open",
+                $"{DescribeApps(closeReport.Closed)} closed; {DescribeApps(appsNotClosed)} still running",
                 appTimer.Elapsed));
         }
 
@@ -660,6 +665,9 @@ public static partial class CleanupEngine
             timer.Elapsed,
             operations);
     }
+
+    private static string DescribeApps(IReadOnlyList<string> names) =>
+        names.Count == 0 ? "0" : $"{names.Count} ({string.Join(", ", names)})";
 
     private static async Task<(bool success, int attempts)> FlushDnsCacheAsync(CancellationToken cancellationToken)
     {

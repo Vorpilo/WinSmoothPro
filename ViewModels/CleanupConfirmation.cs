@@ -13,19 +13,21 @@ public static class CleanupConfirmation
     public static bool IsRequired(CleanupOptions options) =>
         options.KillBackgroundApps || options.EmptyRecycleBin || options.CleanProtectedCaches;
 
-    public static string BuildPrompt(CleanupOptions options, IReadOnlyList<string> runningApps)
+    public static string BuildPrompt(CleanupOptions options, UserAppList apps)
     {
-        var prompt = new StringBuilder("Review before proceeding:\n\n");
+        var prompt = new StringBuilder();
         if (options.KillBackgroundApps)
         {
-            string appList = runningApps.Count > 0 ? string.Join(", ", runningApps.Take(MaxListedApps)) : "None detected";
-            if (runningApps.Count > MaxListedApps)
-            {
-                appList += $" (+{runningApps.Count - MaxListedApps} more)";
-            }
-
-            prompt.AppendLine(CultureInfo.CurrentCulture,
-                $"• Save open work: WinSmooth Pro will gracefully close {runningApps.Count} visible user app(s): {appList}.");
+            prompt.AppendLine("SAVE YOUR WORK FIRST");
+            prompt.AppendLine("All your apps will be closed before cleaning starts, including apps in the system tray. Downloads and running tasks will stop. Apps stay closed until you open them again.");
+            prompt.AppendLine();
+            prompt.AppendLine(CultureInfo.CurrentCulture, $"• Open: {ListApps(apps.Open)}");
+            prompt.AppendLine(CultureInfo.CurrentCulture, $"• In the background: {ListApps(apps.Background)}");
+        }
+        else
+        {
+            prompt.AppendLine("Review before proceeding:");
+            prompt.AppendLine();
         }
 
         if (options.EmptyRecycleBin)
@@ -38,7 +40,24 @@ public static class CleanupConfirmation
             prompt.AppendLine("• Prefetch & Windows Update cache: Apps may start slower for a while and updates may download again. Do not continue while Windows is updating.");
         }
 
-        prompt.Append("\nCore Windows OS services remain protected.\nContinue with cleanup?");
+        prompt.Append("\nWindows, security and driver programs keep running.\nContinue with cleanup?");
         return prompt.ToString();
+    }
+
+    public static string BuildForceClosePrompt(IReadOnlyList<string> openApps) =>
+        $"These apps are still open: {ListApps(openApps)}.\n\n" +
+        "They may be asking you to save. Save your work in them first, then choose Yes.\n\n" +
+        "Yes: close them now. Anything not saved is lost.\n" +
+        "No: cancel the cleanup.";
+
+    private static string ListApps(IReadOnlyList<string> names)
+    {
+        if (names.Count == 0)
+        {
+            return "none";
+        }
+
+        string list = string.Join(", ", names.Take(MaxListedApps));
+        return names.Count > MaxListedApps ? $"{list} (+{names.Count - MaxListedApps} more)" : list;
     }
 }
