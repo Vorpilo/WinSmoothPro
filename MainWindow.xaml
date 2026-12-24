@@ -199,6 +199,23 @@
                                     </Grid>
                                 </CheckBox>
 
+                                <CheckBox x:Name="ChkAppCaches" AutomationProperties.Name="App and developer caches" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.AppCaches}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource OptionIconBadge}">
+                                            <Path Data="M12,3 L21,7.5 L12,12 L3,7.5 Z M3,12 L12,16.5 L21,12 M3,16.5 L12,21 L21,16.5"
+                                                  Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.6" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="App &amp; developer caches" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Claude, Discord, Teams, NuGet, npm, pip, uv and similar. Logins and chats stay intact; apps may start slower once." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+
                                 <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.QuickDns}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>

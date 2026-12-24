@@ -11,6 +11,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
     private bool _killApps = true;
     private bool _normalTemp = true;
     private bool _browsers = true;
+    private bool _appCaches = true;
     private bool _quickDns = true;
     private bool _quickRam;
     private bool _detailedSystem = true;
@@ -27,6 +28,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
     public bool KillApps { get => _killApps; set => Set(ref _killApps, value); }
     public bool NormalTemp { get => _normalTemp; set => Set(ref _normalTemp, value); }
     public bool Browsers { get => _browsers; set => Set(ref _browsers, value); }
+    public bool AppCaches { get => _appCaches; set => Set(ref _appCaches, value); }
     public bool QuickDns { get => _quickDns; set => Set(ref _quickDns, value); }
     public bool QuickRam { get => _quickRam; set => Set(ref _quickRam, value); }
     public bool DetailedSystem { get => _detailedSystem; set => Set(ref _detailedSystem, value); }
@@ -52,7 +54,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         }
     }
 
-    public int SelectedCount => new[] { KillApps, NormalTemp, Browsers }
+    public int SelectedCount => new[] { KillApps, NormalTemp, Browsers, AppCaches }
         .Concat(IsAdvancedMode
             ? new[] { DetailedSystem, ProtectedCaches, StandbyMemory, ShaderThumb, DnsFlush, RecycleBin }
             : new[] { QuickDns, QuickRam })
@@ -65,6 +67,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         KillApps = true;
         NormalTemp = true;
         Browsers = true;
+        AppCaches = true;
         DetailedSystem = true;
         StandbyMemory = true;
         ShaderThumb = true;
@@ -77,6 +80,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         KillApps = false;
         NormalTemp = false;
         Browsers = false;
+        AppCaches = false;
         DetailedSystem = false;
         ProtectedCaches = false;
         StandbyMemory = false;
@@ -90,6 +94,7 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         KillApps = true;
         NormalTemp = true;
         Browsers = true;
+        AppCaches = true;
         DetailedSystem = true;
         ProtectedCaches = false;
         StandbyMemory = false;
@@ -109,7 +114,8 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         RunStandbyMemoryCleaner: IsAdvancedMode && StandbyMemory,
         QuickRamTrimOnly: !IsAdvancedMode && QuickRam,
         Browsers: browsers,
-        CleanProtectedCaches: IsAdvancedMode && ProtectedCaches);
+        CleanProtectedCaches: IsAdvancedMode && ProtectedCaches,
+        CleanAppCaches: AppCaches);
 
     private void Set(ref bool field, bool value, [CallerMemberName] string? name = null)
     {

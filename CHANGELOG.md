@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- New "App & developer caches" option, on by default: cleans the rebuildable caches of Electron and WebView2 apps (such as Claude, Discord and Teams), NuGet, npm, pip, uv, pnpm and Go.
+- Browser cleaning now also covers component, shader and shared-dictionary caches, Opera's second data folder, and Firefox startup and thumbnail caches.
+- Shader cleaning now also covers AMD, Intel and more NVIDIA folders.
+
 ## [1.3.1] - 2026-12-24
 
 ### Changed

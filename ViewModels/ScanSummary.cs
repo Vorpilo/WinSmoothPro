@@ -10,6 +10,7 @@ public sealed record ScanSummary(string Title, string Description, string Detail
         string details =
             $"• Windows Temp: {SystemTelemetry.FormatBytes(scan.NormalTempBytes)}\n" +
             $"• Browser Caches: {SystemTelemetry.FormatBytes(scan.BrowserCacheBytes)}\n" +
+            $"• App Caches: {SystemTelemetry.FormatBytes(scan.AppCacheBytes)}\n" +
             $"• System / Shader: {SystemTelemetry.FormatBytes(scan.DetailedSystemBytes + scan.ShaderThumbBytes)}\n" +
             $"• Visible User Apps to Close: {scan.RunningUserApps.Count}";
         string logMessage = $"Scan completed: {total} measured; {scan.RunningUserApps.Count} visible apps detected.";
