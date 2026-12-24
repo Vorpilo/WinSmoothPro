@@ -59,6 +59,29 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void CleanupConfirmationNotRequiredForRoutineOptions()
+    {
+        var options = new CleanupOptions(false, true, true, false, false, true, false, false, false, []);
+
+        Assert.False(CleanupConfirmation.IsRequired(options));
+    }
+
+    [Fact]
+    public void CleanupConfirmationListsOnlyTenAppsAndSelectedRisks()
+    {
+        var options = new CleanupOptions(true, false, false, false, false, false, true, false, false, []);
+        string[] apps = [.. Enumerable.Range(1, 12).Select(i => $"App{i}")];
+
+        string prompt = CleanupConfirmation.BuildPrompt(options, apps);
+
+        Assert.True(CleanupConfirmation.IsRequired(options));
+        Assert.Contains("close 12 visible user app(s)", prompt, StringComparison.Ordinal);
+        Assert.Contains("App10 (+2 more)", prompt, StringComparison.Ordinal);
+        Assert.Contains("Recycle Bin", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Prefetch", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RepeatedTempFolderCountsOnce()
     {
         var folders = CleanupEngine.UniqueFolders([@"C:\Windows\Temp\", @"C:\WINDOWS\Temp", @"D:\Temp"]);
