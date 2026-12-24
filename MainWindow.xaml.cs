@@ -571,9 +571,4 @@ public partial class MainWindow : Window, IDisposable
 
     private void BtnTabStandard_Click(object sender, RoutedEventArgs e) => SwitchMode(false);
     private void BtnTabAdvanced_Click(object sender, RoutedEventArgs e) => SwitchMode(true);
-    private void BtnSelectAll_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.SelectAll();
-
-    private void BtnClearAll_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.ClearAll();
-
-    private void BtnResetDefaults_Click(object sender, RoutedEventArgs e) => _viewModel.Selection.ResetDefaults();
 }
