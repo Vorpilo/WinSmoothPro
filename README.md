@@ -8,7 +8,7 @@
   <a href="#requirements"><img src="Assets/badges/dotnet-wpf.svg" alt=".NET 10 WPF x64" height="22"></a>
 </p>
 
-**WinSmooth Pro** is a lightweight, native **Windows 10 & 11** cleanup and memory utility built with **C# / .NET 10 WPF**. It runs 100% locally with zero telemetry, offering Fluent Dark & Light themes, live RAM and system disk gauges, multi-browser cache cleanup, native DNS flushing, and safe memory trimming.
+**WinSmooth Pro** is a lightweight, native **Windows 10 & 11** cleanup and memory utility built with **C# / .NET 10 WPF**. It runs locally with zero telemetry (the only network use is an optional update check in the Lite and Portable editions), offering Fluent Dark & Light themes, live RAM and system disk gauges, multi-browser cache cleanup, native DNS flushing, and safe memory trimming.
 
 ## Features
 

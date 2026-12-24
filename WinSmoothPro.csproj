@@ -43,6 +43,11 @@
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
     <Resource Include="Assets\WinSmoothPro.ico" />
+    <EmbeddedResource Include="Assets\update-public.pem" LogicalName="WinSmoothPro.update-public.pem" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UpdateEdition)' != '' And '$(StoreEdition)' != 'true'">
+    <AssemblyMetadata Include="UpdateEdition" Value="$(UpdateEdition)" />
   </ItemGroup>
 
 </Project>

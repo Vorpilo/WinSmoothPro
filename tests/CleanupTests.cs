@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Xml.Linq;
 using WinSmoothPro.Services;
@@ -79,6 +81,64 @@ public sealed class CleanupTests
         Assert.Contains("App10 (+2 more)", prompt, StringComparison.Ordinal);
         Assert.Contains("Recycle Bin", prompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Prefetch", prompt, StringComparison.Ordinal);
+    }
+
+    private static (byte[] Manifest, string Signature, string PublicKey) SignedUpdate(string version, string fileName)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        string hash = new('a', 64);
+        byte[] manifest = Encoding.UTF8.GetBytes(
+            $$$$"""{"version":"{{{{version}}}}","files":{"lite":{"name":"{{{{fileName}}}}","sha256":"{{{{hash}}}}","size":10}}}""");
+        string signature = Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256));
+        return (manifest, signature, key.ExportSubjectPublicKeyInfoPem());
+    }
+
+    [Fact]
+    public void UpdateManifestOffersOnlyNewerSignedVersions()
+    {
+        var signed = SignedUpdate("1.3.0", "WinSmoothPro-v1.3.0-win-x64-lite.exe");
+
+        UpdateInfo? update = UpdateManifest.Read(signed.Manifest, signed.Signature, signed.PublicKey, "lite", new Version(1, 2, 2));
+
+        Assert.Equal(new Version(1, 3, 0), update?.Version);
+        Assert.Null(UpdateManifest.Read(signed.Manifest, signed.Signature, signed.PublicKey, "lite", new Version(1, 3, 0)));
+    }
+
+    [Fact]
+    public void UpdateManifestRejectsChangedContentAndWrongFileName()
+    {
+        var signed = SignedUpdate("1.3.0", "WinSmoothPro-v1.3.0-win-x64-lite.exe");
+        byte[] changed = [.. signed.Manifest, (byte)' '];
+        var wrongName = SignedUpdate("1.3.0", "other.exe");
+
+        Assert.Throws<CryptographicException>(() =>
+            UpdateManifest.Read(changed, signed.Signature, signed.PublicKey, "lite", new Version(1, 2, 2)));
+        Assert.Throws<InvalidDataException>(() =>
+            UpdateManifest.Read(wrongName.Manifest, wrongName.Signature, wrongName.PublicKey, "lite", new Version(1, 2, 2)));
+    }
+
+    [Fact]
+    public async Task UpdateReplacesFileOnlyWhenItMatches()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string current = Path.Combine(folder, "app.exe");
+            string next = Path.Combine(folder, "app.exe.new");
+            File.WriteAllText(current, "old");
+            File.WriteAllText(next, "new");
+            var wrong = new UpdateInfo(new Version(1, 3, 0), "app.exe", new string('a', 64), 3);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => UpdateService.VerifyFileAsync(wrong, next, TestContext.Current.CancellationToken));
+
+            UpdateService.Replace(current, next);
+            Assert.Equal("new", File.ReadAllText(current));
+            Assert.Equal("old", File.ReadAllText(current + ".old"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]
