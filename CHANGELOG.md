@@ -11,13 +11,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Browser cleaning now also covers component, shader and shared-dictionary caches, Opera's second data folder, and Firefox startup and thumbnail caches.
 - Shader cleaning now also covers AMD, Intel and more NVIDIA folders.
 - The run log now names the apps that were closed or kept running.
+- Detailed system cleanup now covers error reports and crash dumps for the whole PC: `ProgramData` WER reports, `Minidump`, `LiveKernelReports` and `MEMORY.DMP`. Administrator mode is needed to clean all of them.
+- Temporary folder cleanup now covers `Windows\SystemTemp`.
 
 ### Changed
 - "Close all apps first" now closes every app before cleaning starts, including tray apps, terminals, editors, Store apps and File Explorer windows. Windows, security, driver, VPN and accessibility programs keep running.
 - You are warned to save your work first, and asked again before an app that keeps a window open is stopped. Choosing No cancels the cleanup.
+- Once all apps are closed, your Temp folder keeps only files from the last hour instead of 24 hours. The 24-hour limit still applies while an installer is running or waiting for a restart.
+- Folders that Windows blocks are now reported, with a note when Administrator mode would help.
 
 ### Fixed
 - The diagnostics no longer count a successful first DNS flush as a retry.
+- The Portable edition no longer tries to delete the files it is running from.
 
 ## [1.3.1] - 2026-12-24
 

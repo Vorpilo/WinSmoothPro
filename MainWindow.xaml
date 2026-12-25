@@ -177,7 +177,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="Windows temporary folders" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="Cleans %TEMP% and Windows\Temp, keeping locked files and anything from the last 24 hours." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Cleans your Temp folder and the Windows ones. Files in use and very recent files are kept." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </CheckBox>
@@ -276,7 +276,7 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Detailed system file cleanup" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="CrashDumps and Windows Error Reporting (WER) caches." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="Error reports and crash dumps, yours and the whole PC's. Use Administrator mode to clean everything." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>

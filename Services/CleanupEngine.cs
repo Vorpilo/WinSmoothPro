@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace WinSmoothPro.Services;
 
@@ -76,6 +78,12 @@ public static partial class CleanupEngine
     // Newer temp files may belong to a running installer or an unfinished task.
     private static readonly TimeSpan TempMinimumAge = TimeSpan.FromHours(24);
 
+    // Once every app is closed, only very recent files in the user's own Temp folder can still be needed.
+    private static readonly TimeSpan ClosedAppsTempAge = TimeSpan.FromHours(1);
+
+    // The Portable edition runs from files that .NET unpacks here.
+    private static readonly string UnpackedAppFolder = Path.Combine(Path.GetTempPath(), ".net");
+
     private static readonly string[] FirefoxCacheSubdirs = ["cache2", "startupCache", "thumbnails"];
 
     private static readonly EnumerationOptions SafeEnumOpts = new()
@@ -83,6 +91,15 @@ public static partial class CleanupEngine
         AttributesToSkip = FileAttributes.ReparsePoint,
         IgnoreInaccessible = true
     };
+
+    // Used while cleaning, so a folder that Windows blocks is reported instead of silently skipped.
+    private static readonly EnumerationOptions StrictEnumOpts = new()
+    {
+        AttributesToSkip = FileAttributes.ReparsePoint,
+        IgnoreInaccessible = false
+    };
+
+    private readonly record struct CleanTarget(string Path, DateTime? CutoffUtc = null);
 
     public static List<BrowserProfileInfo> DetectInstalledBrowsers()
     {
@@ -101,6 +118,8 @@ public static partial class CleanupEngine
         return [.. candidates.Where(b => Directory.Exists(b.BasePath))];
     }
 
+    private static IEnumerable<CleanTarget> ToTargets(IEnumerable<string> folders) => folders.Select(folder => new CleanTarget(folder));
+
     public static IEnumerable<string> UniqueFolders(IEnumerable<string> folders) =>
         folders.Select(folder => Path.TrimEndingDirectorySeparator(folder))
                .Distinct(StringComparer.OrdinalIgnoreCase);
@@ -117,21 +136,35 @@ public static partial class CleanupEngine
         }
     }
 
-    private static IEnumerable<string> GetNormalTempFolders() =>
-        UniqueFolders(EnumerateTempFolders());
-
-    private static IEnumerable<string> EnumerateTempFolders()
+    private static IEnumerable<CleanTarget> GetTempTargets(TimeSpan userTempAge)
     {
-        string userTemp = Path.GetTempPath();
-        if (!string.IsNullOrWhiteSpace(userTemp))
-        {
-            yield return userTemp;
-        }
+        DateTime now = DateTime.UtcNow;
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        CleanTarget[] targets =
+        [
+            // Services keep running, so the shared folders always use the longer limit.
+            new(Path.Combine(windows, "Temp"), now - TempMinimumAge),
+            new(Path.Combine(windows, "SystemTemp"), now - TempMinimumAge),
+            new(Path.TrimEndingDirectorySeparator(Path.GetTempPath()), now - userTempAge)
+        ];
+        return targets.DistinctBy(target => target.Path, StringComparer.OrdinalIgnoreCase);
+    }
 
-        string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        if (!string.IsNullOrWhiteSpace(winDir))
+    private static TimeSpan GetUserTempAge(bool appsClosed) =>
+        appsClosed && !ProcessManager.IsInstallerRunning() && !IsTempNeededAfterRestart() ? ClosedAppsTempAge : TempMinimumAge;
+
+    // Installers can leave files in Temp that Windows moves into place at the next restart.
+    private static bool IsTempNeededAfterRestart()
+    {
+        try
         {
-            yield return Path.Combine(winDir, "Temp");
+            using RegistryKey? session = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
+            return session?.GetValue("PendingFileRenameOperations") is string[] files &&
+                files.Any(file => file.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return true;
         }
     }
 
@@ -159,6 +192,19 @@ public static partial class CleanupEngine
         string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         yield return Path.Combine(localApp, "CrashDumps");
         yield return Path.Combine(localApp, @"Microsoft\Windows\WER");
+
+        string shared = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Microsoft\Windows\WER");
+        yield return Path.Combine(shared, "ReportArchive");
+        yield return Path.Combine(shared, "ReportQueue");
+        yield return Path.Combine(shared, "Temp");
+
+        if (!AppRuntime.IsStoreEdition)
+        {
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            yield return Path.Combine(windows, "Minidump");
+            yield return Path.Combine(windows, "LiveKernelReports");
+            yield return Path.Combine(windows, "MEMORY.DMP");
+        }
     }
 
     private static IEnumerable<string> GetProtectedCacheFolders()
@@ -264,6 +310,11 @@ public static partial class CleanupEngine
 
     public static long MeasureDirectorySize(string dir, DateTime? cutoffUtc, CancellationToken cancellationToken)
     {
+        if (File.Exists(dir))
+        {
+            return new FileInfo(dir).Length;
+        }
+
         if (!Directory.Exists(dir) || IsReparsePoint(dir))
         {
             return 0;
@@ -307,7 +358,7 @@ public static partial class CleanupEngine
                 foreach (string sub in Directory.EnumerateDirectories(current, "*", SafeEnumOpts))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!IsReparsePoint(sub))
+                    if (!IsReparsePoint(sub) && !sub.Equals(UnpackedAppFolder, StringComparison.OrdinalIgnoreCase))
                     {
                         stack.Push((sub, depth + 1));
                     }
@@ -326,16 +377,48 @@ public static partial class CleanupEngine
         return total;
     }
 
-    public static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems) CleanDirectoryContents(string rootDir, DateTime? cutoffUtc, CancellationToken cancellationToken)
+    // Cleans one file that has a fixed place, such as the full Windows memory dump.
+    private static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems, int blocked) CleanFile(string path)
     {
-        if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir) || SafeDelete.ResolveFolder(rootDir) is not { } finalRoot)
+        try
         {
-            return (0, 0, 0, []);
+            long length = new FileInfo(path).Length;
+            bool deleted = Path.GetDirectoryName(path) is string folder &&
+                SafeDelete.ResolveFolder(folder) is string finalRoot &&
+                SafeDelete.TryDelete(path, finalRoot);
+            return deleted ? (length, 1, 0, [], 0) : (0, 0, 0, [], 0);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return (0, 0, 0, [], 1);
+        }
+        catch (IOException)
+        {
+            return (0, 0, 1, [new(path, "File is locked or unavailable")], 0);
+        }
+    }
+
+    public static (long bytesFreed, int filesDeleted, int filesSkipped, List<SkippedCleanupItem> skippedItems, int blocked) CleanDirectoryContents(string rootDir, DateTime? cutoffUtc, CancellationToken cancellationToken)
+    {
+        if (File.Exists(rootDir))
+        {
+            return CleanFile(rootDir);
+        }
+
+        if (!Directory.Exists(rootDir) || IsReparsePoint(rootDir))
+        {
+            return (0, 0, 0, [], 0);
+        }
+
+        if (SafeDelete.ResolveFolder(rootDir) is not { } finalRoot)
+        {
+            return (0, 0, 0, [], 1);
         }
 
         long freed = 0;
         int deleted = 0;
         int skipped = 0;
+        int blocked = 0;
         var skippedItems = new List<SkippedCleanupItem>();
 
         var walk = new Stack<(string path, int depth)>();
@@ -353,7 +436,7 @@ public static partial class CleanupEngine
 
             try
             {
-                foreach (string file in Directory.EnumerateFiles(current, "*", SafeEnumOpts))
+                foreach (string file in Directory.EnumerateFiles(current, "*", StrictEnumOpts))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     try
@@ -407,10 +490,10 @@ public static partial class CleanupEngine
                     }
                 }
 
-                foreach (string sub in Directory.EnumerateDirectories(current, "*", SafeEnumOpts))
+                foreach (string sub in Directory.EnumerateDirectories(current, "*", StrictEnumOpts))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (IsReparsePoint(sub))
+                    if (IsReparsePoint(sub) || sub.Equals(UnpackedAppFolder, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -427,6 +510,10 @@ public static partial class CleanupEngine
             catch (OperationCanceledException)
             {
                 throw;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                blocked++;
             }
             catch
             {
@@ -452,7 +539,7 @@ public static partial class CleanupEngine
             }
         }
 
-        return (freed, deleted, skipped, skippedItems);
+        return (freed, deleted, skipped, skippedItems, blocked);
     }
 
     public static Task<ScanReport> ScanAsync(CleanupOptions opts, IProgress<(int pct, string msg)>? progress = null, CancellationToken cancellationToken = default)
@@ -473,8 +560,8 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((38, "Scanning %TEMP% and Windows\\Temp..."));
-                DateTime cutoffUtc = DateTime.UtcNow - TempMinimumAge;
-                tempBytes = GetNormalTempFolders().Sum(folder => MeasureDirectorySize(folder, cutoffUtc, cancellationToken));
+                tempBytes = GetTempTargets(GetUserTempAge(appsClosed: opts.KillBackgroundApps))
+                    .Sum(target => MeasureDirectorySize(target.Path, target.CutoffUtc, cancellationToken));
             }
 
             long browserBytes = 0;
@@ -544,16 +631,18 @@ public static partial class CleanupEngine
 
         await Task.Run(() =>
         {
-            void CleanGroup(string name, int percent, string message, IEnumerable<string> folders, DateTime? cutoffUtc = null, IReadOnlyList<SkippedCleanupItem>? leftAlone = null)
+            void CleanGroup(string name, int percent, string message, IEnumerable<CleanTarget> targets, IReadOnlyList<SkippedCleanupItem>? leftAlone = null, string note = "")
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var operationTimer = Stopwatch.StartNew();
                 int opFiles = 0;
                 int opSkipped = 0;
+                int opBlocked = 0;
                 progress?.Report((percent, message));
-                foreach (string folder in folders)
+                foreach (CleanTarget target in targets)
                 {
-                    var (b, f, s, items) = CleanDirectoryContents(folder, cutoffUtc, cancellationToken);
+                    var (b, f, s, items, blocked) = CleanDirectoryContents(target.Path, target.CutoffUtc, cancellationToken);
+                    opBlocked += blocked;
                     totalFreed += b;
                     totalFiles += f;
                     totalSkipped += s;
@@ -569,34 +658,41 @@ public static partial class CleanupEngine
                     skippedItems.AddRange(leftAlone);
                 }
 
+                string detail = $"{opFiles} deleted; {opSkipped} skipped{note}";
+                if (opBlocked > 0)
+                {
+                    detail += SystemTelemetry.IsAdministrator() ? $"; {opBlocked} protected by Windows" : $"; {opBlocked} need Administrator mode";
+                }
+
                 operationTimer.Stop();
-                operations.Add(new CleanupOperationResult(name, opSkipped == 0 ? "Succeeded" : "Partial", $"{opFiles} deleted; {opSkipped} skipped", operationTimer.Elapsed));
+                operations.Add(new CleanupOperationResult(name, opSkipped == 0 ? "Succeeded" : "Partial", detail, operationTimer.Elapsed));
             }
 
             if (opts.CleanNormalTemp)
             {
-                CleanGroup("Windows Temp", 35, "Cleaning %TEMP% & Windows\\Temp...", GetNormalTempFolders(), DateTime.UtcNow - TempMinimumAge);
+                TimeSpan userTempAge = GetUserTempAge(appsClosed: opts.KillBackgroundApps && appsNotClosed.Count == 0);
+                CleanGroup("Windows Temp", 35, "Cleaning %TEMP% & Windows\\Temp...", GetTempTargets(userTempAge), note: $"; kept your files from the last {userTempAge.TotalHours:0} h");
             }
 
             if (opts.CleanBrowsers)
             {
-                CleanGroup("Browser Cache", 55, "Cleaning all internet browser caches...", GetBrowserCacheFolders(opts.Browsers));
+                CleanGroup("Browser Cache", 55, "Cleaning all internet browser caches...", ToTargets(GetBrowserCacheFolders(opts.Browsers)));
             }
 
             if (opts.CleanAppCaches)
             {
                 AppCacheResult caches = FindAppCaches(opts, cancellationToken);
-                CleanGroup("App Caches", 64, "Cleaning app and developer tool caches...", UniqueFolders(caches.Folders), leftAlone: caches.LeftAlone);
+                CleanGroup("App Caches", 64, "Cleaning app and developer tool caches...", ToTargets(UniqueFolders(caches.Folders)), leftAlone: caches.LeftAlone);
             }
 
             if (opts.CleanDetailedSystem || opts.CleanProtectedCaches)
             {
-                CleanGroup("Detailed System Cache", 72, "Cleaning detailed Windows system caches...", GetSystemCacheFolders(opts));
+                CleanGroup("Detailed System Cache", 72, "Cleaning error reports and crash dumps...", ToTargets(GetSystemCacheFolders(opts)));
             }
 
             if (opts.CleanShaderAndThumbnails)
             {
-                CleanGroup("Shader Cache", 80, "Cleaning DirectX shader cache...", GetShaderAndThumbFolders());
+                CleanGroup("Shader Cache", 80, "Cleaning DirectX shader cache...", ToTargets(GetShaderAndThumbFolders()));
             }
         }, cancellationToken).ConfigureAwait(false);
 

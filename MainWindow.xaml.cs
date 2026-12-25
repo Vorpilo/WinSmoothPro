@@ -288,10 +288,11 @@ public partial class MainWindow : Window, IDisposable
 
     // Called from the cleanup thread, so the question is shown on the window's own thread.
     private Task<bool> ConfirmForceCloseAsync(IReadOnlyList<string> openApps) =>
-        Dispatcher.InvokeAsync(() => ThemedDialog.Confirm(
-            this,
-            $"{AppInfo.DisplayName} — Apps Still Open",
-            CleanupConfirmation.BuildForceClosePrompt(openApps))).Task;
+        Dispatcher.InvokeAsync(() =>
+        {
+            AppendLog($"Still open after being asked to close: {string.Join(", ", openApps)}");
+            return ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Apps Still Open", CleanupConfirmation.ForceClosePrompt);
+        }).Task;
 
     private async void RunClean()
     {
@@ -316,10 +317,7 @@ public partial class MainWindow : Window, IDisposable
             bool confirmed;
             try
             {
-                UserAppList apps = opts.KillBackgroundApps
-                    ? await Task.Run(ProcessManager.GetUserApps)
-                    : new UserAppList([], []);
-                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", CleanupConfirmation.BuildPrompt(opts, apps));
+                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", CleanupConfirmation.BuildPrompt(opts));
             }
             finally
             {

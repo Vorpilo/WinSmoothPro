@@ -69,17 +69,14 @@ public sealed class CleanupTests
     }
 
     [Fact]
-    public void CleanupConfirmationListsOnlyTenAppsAndSelectedRisks()
+    public void CleanupConfirmationWarnsAboutSavingAndSelectedRisksOnly()
     {
         var options = new CleanupOptions(true, false, false, false, false, false, true, false, false, []);
-        string[] apps = [.. Enumerable.Range(1, 12).Select(i => $"App{i}")];
 
-        string prompt = CleanupConfirmation.BuildPrompt(options, new UserAppList(apps, ["claude"]));
+        string prompt = CleanupConfirmation.BuildPrompt(options);
 
         Assert.True(CleanupConfirmation.IsRequired(options));
         Assert.StartsWith("SAVE YOUR WORK FIRST", prompt, StringComparison.Ordinal);
-        Assert.Contains("In the background: claude", prompt, StringComparison.Ordinal);
-        Assert.Contains("App10 (+2 more)", prompt, StringComparison.Ordinal);
         Assert.Contains("Recycle Bin", prompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Prefetch", prompt, StringComparison.Ordinal);
     }
@@ -204,11 +201,38 @@ public sealed class CleanupTests
     [InlineData("explorer", @"C:\Windows\explorer.exe", true, false)]
     [InlineData("AvastUI", @"C:\Program Files\Avast Software\Avast\AvastUI.exe", true, false)]
     [InlineData("nvcontainer", @"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe", false, false)]
+    [InlineData("tposd", @"C:\Windows\System32\DriverStore\FileRepository\hotkey\tposd.exe", true, false)]
+    [InlineData("driverpanel", @"C:\Windows\System32\DriverStore\FileRepository\audio\driverpanel.exe", true, false)]
+    [InlineData("WidgetService", @"C:\Program Files\WindowsApps\Microsoft.WidgetsPlatformRuntime_1\WidgetService.exe", false, false)]
     [InlineData("nvda", @"C:\Program Files (x86)\NVDA\nvda.exe", false, false)]
     [InlineData("AppSetup", @"C:\Users\Me\Downloads\AppSetup.exe", true, false)]
     [InlineData("unknown", null, false, false)]
     public void OnlyUserAppsAreClosed(string name, string? path, bool hasWindow, bool expected) =>
         Assert.Equal(expected, ProcessManager.IsUserApp(name, path, hasWindow, @"C:\Windows"));
+
+    [Fact]
+    public void SingleDumpFileIsMeasuredAndDeletedWithoutItsNeighbours()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string dump = Path.Combine(root.FullName, "MEMORY.DMP");
+            string neighbour = Path.Combine(root.FullName, "keep.txt");
+            File.WriteAllBytes(dump, [1, 2, 3]);
+            File.WriteAllBytes(neighbour, [4]);
+
+            Assert.Equal(3L, CleanupEngine.MeasureDirectorySize(dump, null, CancellationToken.None));
+            var result = CleanupEngine.CleanDirectoryContents(dump, null, CancellationToken.None);
+
+            Assert.Equal(3L, result.bytesFreed);
+            Assert.False(File.Exists(dump));
+            Assert.True(File.Exists(neighbour));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
 
     [Fact]
     public void RepeatedTempFolderCountsOnce()
@@ -348,6 +372,8 @@ public sealed class CleanupTests
         var folders = CleanupEngine.GetSystemCacheFolders(options).ToList();
 
         Assert.False(options.CleanProtectedCaches);
+        Assert.Contains(folders, f => f.EndsWith(@"Windows\WER\ReportArchive", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(folders, f => f.EndsWith("Minidump", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(folders, f => f.Contains("Prefetch", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(folders, f => f.Contains("SoftwareDistribution", StringComparison.OrdinalIgnoreCase));
     }
