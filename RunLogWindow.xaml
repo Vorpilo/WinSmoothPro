@@ -79,13 +79,13 @@
 
             <TabControl Grid.Row="0">
                 <TabItem Header="Run log">
-                    <TextBox x:Name="TxtLog" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                    <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                              FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
                              Foreground="{DynamicResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0" Padding="14"/>
                 </TabItem>
                 <TabItem Header="Developer diagnostics">
-                    <TextBox x:Name="TxtDiagnostics" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                    <TextBox Text="{Binding Diagnostics, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                              FontFamily="Cascadia Mono, Consolas" FontSize="12"
                              Foreground="{DynamicResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0" Padding="14"/>
@@ -95,7 +95,7 @@
             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                 <Button Content="Copy" Click="Copy_Click" Style="{StaticResource PillButton}" Padding="16,7" Margin="0,0,8,0"/>
                 <Button Content="Save as text" Click="Save_Click" Style="{StaticResource PrimaryMintButton}" Padding="16,7" FontSize="11.5" Margin="0,0,8,0"/>
-                <Button Content="Clear" Click="Clear_Click" Style="{StaticResource PillButton}" Padding="16,7"/>
+                <Button Content="Clear" Command="{Binding ClearCommand}" Style="{StaticResource PillButton}" Padding="16,7"/>
             </StackPanel>
         </Grid>
     </Grid>

@@ -1,69 +1,63 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.Input;
 using WinSmoothPro.Services;
 using WinSmoothPro.ViewModels;
 
 namespace WinSmoothPro;
 
-public partial class MainWindow : Window, IDisposable
+/// <summary>Handles only the window itself: size, theme, timer and the log window. The logic is in the view models.</summary>
+public partial class MainWindow : Window
 {
-    private static readonly SolidColorBrush ActiveTabFgBrush = CreateFrozenBrush(0xFF, 0xFF, 0xFF);
     private static readonly Geometry SunIconGeometry = Geometry.Parse(
         "M12,7 A5,5 0 1,0 12,17 A5,5 0 1,0 12,7 Z M12,2 V4 M12,20 V22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M2,12 H4 M20,12 H22 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9");
     private static readonly Geometry MoonIconGeometry = Geometry.Parse(
         "M20.5,14.5 A8.5,8.5 0 1,1 9.5,3.5 A6.8,6.8 0 0,0 20.5,14.5 Z");
 
+    private readonly MainViewModel _viewModel;
     private readonly DispatcherTimer _telemetryTimer;
-    private readonly List<BrowserProfileInfo> _browsers;
-    private readonly BoundedLogBuffer _runLog = new(500);
-    private readonly BoundedLogBuffer _diagnosticLog = new(500);
-    private readonly MainViewModel _viewModel = new();
-    private bool _isBusy;
-    private bool _isConfirming;
-    private ScanReport? _lastScan;
-    private CancellationTokenSource? _operationCts;
     private RunLogWindow? _runLogWindow;
 
     public MainWindow()
     {
         InitializeComponent();
         FitToScreen();
-        _viewModel.ScanCommand = new RelayCommand(RunScan, CanRun);
-        _viewModel.CleanCommand = new RelayCommand(RunClean, CanRun);
-        _viewModel.CancelCommand = new RelayCommand(CancelOperation, () => _viewModel.Operation.CanCancel);
-        _viewModel.Operation.PropertyChanged += (_, _) => _viewModel.CancelCommand?.NotifyCanExecuteChanged();
+        _viewModel = new MainViewModel(new WindowService(this));
         DataContext = _viewModel;
-        Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
-        TxtVersion.Text = AppInfo.VersionTag;
-        _viewModel.Selection.PropertyChanged += (_, _) => UpdateActionButtons();
-        _browsers = CleanupEngine.DetectInstalledBrowsers();
-        TxtProfilesLabel.Text = $"Profiles: {_browsers.Count}";
-
-        UpdateEditionAndPrivilegeUi();
-        UpdateThemeToggleUi();
-        SwitchMode(false);
-        RefreshTelemetry();
+        ShowThemeButton();
 
         _telemetryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _telemetryTimer.Tick += (_, _) => RefreshTelemetry();
+        _telemetryTimer.Tick += (_, _) => _viewModel.RefreshTelemetry();
         _telemetryTimer.Start();
 
         ThemeManager.ThemeChanged += OnThemeChanged;
         SizeChanged += (_, e) => _viewModel.Layout.Update(e.NewSize.Width, e.NewSize.Height);
         SourceInitialized += (_, _) => WindowHelper.EnableDarkTitleBar(this);
-        PreviewKeyDown += MainWindow_PreviewKeyDown;
-        InitializeUpdates();
+        ContentRendered += async (_, _) => await _viewModel.Update.CheckOnStartupAsync();
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized)
+        {
+            _telemetryTimer.Stop();
+        }
+        else if (!_telemetryTimer.IsEnabled)
+        {
+            _viewModel.RefreshTelemetry();
+            _telemetryTimer.Start();
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        _telemetryTimer.Stop();
+        _viewModel.Stop();
+        _runLogWindow?.Close();
+        base.OnClosed(e);
     }
 
     // A small or strongly scaled screen can be lower than the normal window, which would hide the buttons.
@@ -76,456 +70,23 @@ public partial class MainWindow : Window, IDisposable
         Height = Math.Min(Height, screen.Height);
     }
 
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    private void OnThemeChanged(AppTheme theme) => ShowThemeButton();
+
+    // The button offers the other theme.
+    private void ShowThemeButton()
     {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
+        string other = ThemeManager.IsDark ? "Light" : "Dark";
+        TxtThemeLabel.Text = other;
+        IconThemeGlyph.Data = ThemeManager.IsDark ? SunIconGeometry : MoonIconGeometry;
+        BtnThemeToggle.ToolTip = $"Switch to {other} theme";
     }
 
-    private void OnThemeChanged(AppTheme _)
-    {
-        UpdateThemeToggleUi();
-    }
-
-    private void UpdateThemeToggleUi()
-    {
-        if (ThemeManager.IsDark)
-        {
-            TxtThemeLabel.Text = "Light";
-            IconThemeGlyph.Data = SunIconGeometry;
-            BtnThemeToggle.ToolTip = "Switch to Light theme";
-        }
-        else
-        {
-            TxtThemeLabel.Text = "Dark";
-            IconThemeGlyph.Data = MoonIconGeometry;
-            BtnThemeToggle.ToolTip = "Switch to Dark theme";
-        }
-    }
-
-    private void BtnThemeToggle_Click(object sender, RoutedEventArgs e)
-    {
-        ThemeManager.ToggleTheme();
-    }
-
-    private void UpdateEditionAndPrivilegeUi()
-    {
-        if (AppRuntime.IsStoreEdition)
-        {
-            BtnAdminBadge.Content = "Store Edition";
-            BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "AccentLavenderBrush");
-            BtnAdminBadge.IsEnabled = false;
-            BtnAdminBadge.ToolTip = "Microsoft Store edition runs with standard user privileges.";
-            _viewModel.Selection.IsProtectedCachesAllowed = false;
-            ChkProtectedCaches.Visibility = Visibility.Collapsed;
-            TxtStandbyTitle.Text = "Working Set Memory Cleaner";
-            TxtStandbyDesc.Text = "Trims idle process working sets cleanly (kernel Standby List purge is disabled in Store mode).";
-            BtnQuickStandby.Content = "Trim Idle Working Sets (1-Click)";
-            return;
-        }
-
-        if (SystemTelemetry.IsAdministrator())
-        {
-            BtnAdminBadge.Content = "Administrator Mode";
-            BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "AccentLavenderBrush");
-            BtnAdminBadge.IsEnabled = false;
-        }
-        else
-        {
-            BtnAdminBadge.Content = "Standard User (Elevate)";
-            BtnAdminBadge.SetResourceReference(Control.ForegroundProperty, "StatusWarnTextBrush");
-            BtnAdminBadge.IsEnabled = true;
-            ChkProtectedCaches.IsEnabled = false;
-            _viewModel.Selection.IsProtectedCachesAllowed = false;
-            TxtProtectedCachesDesc.Text = "Requires Administrator mode.";
-        }
-    }
-
-    private void RefreshTelemetry() => _viewModel.Telemetry.Update(SystemTelemetry.Capture());
-
-    protected override void OnStateChanged(EventArgs e)
-    {
-        base.OnStateChanged(e);
-        if (WindowState == WindowState.Minimized)
-        {
-            _telemetryTimer.Stop();
-        }
-        else if (!_telemetryTimer.IsEnabled)
-        {
-            RefreshTelemetry();
-            _telemetryTimer.Start();
-        }
-    }
-
-    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && _isBusy && _viewModel.Operation.CanCancel)
-        {
-            CancelOperation();
-            e.Handled = true;
-        }
-    }
-
-    private void SwitchMode(bool advanced)
-    {
-        _viewModel.Selection.IsAdvancedMode = advanced;
-        BtnTabStandard.Tag = advanced ? "Tab" : "Selected";
-        BtnTabAdvanced.Tag = advanced ? "Selected" : "Tab";
-        PanelAdvancedOptions.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
-        CardPrivacy.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
-        ChkQuickDns.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
-        ChkQuickRam.Visibility = advanced ? Visibility.Collapsed : Visibility.Visible;
-        BtnQuickStandby.Visibility = advanced ? Visibility.Visible : Visibility.Collapsed;
-
-        TxtLeftTitle.Text = advanced ? "Advanced cleanup" : "Routine cleanup";
-        TxtLeftSub.Text = advanced
-            ? (AppRuntime.IsStoreEdition
-                ? "Extended cleanup with working-set memory trimming and shader cache tools"
-                : "Full system control with Standby Memory Cleaner & deep OS cleaning")
-            : "Safe everyday cleanup for smooth, responsive Windows";
-
-        if (advanced)
-        {
-            BtnTabStandard.Background = Brushes.Transparent;
-            BtnTabStandard.SetResourceReference(Control.ForegroundProperty, "TextMutedBrush");
-            BtnTabAdvanced.SetResourceReference(Control.BackgroundProperty, "PrimaryMintGradient");
-            BtnTabAdvanced.Foreground = ActiveTabFgBrush;
-        }
-        else
-        {
-            BtnTabStandard.SetResourceReference(Control.BackgroundProperty, "PrimaryMintGradient");
-            BtnTabStandard.Foreground = ActiveTabFgBrush;
-            BtnTabAdvanced.Background = Brushes.Transparent;
-            BtnTabAdvanced.SetResourceReference(Control.ForegroundProperty, "TextMutedBrush");
-        }
-
-        UpdateActionButtons();
-    }
-
-    private CleanupOptions BuildOptions() => _viewModel.Selection.BuildOptions(_browsers);
-
-    private void UpdateActionButtons()
-    {
-        _viewModel.ScanCommand?.NotifyCanExecuteChanged();
-        _viewModel.CleanCommand?.NotifyCanExecuteChanged();
-    }
-
-    private bool CanRun() => !_isBusy && !_isConfirming && _viewModel.Selection.SelectedCount > 0;
-
-    private void SetBusy(bool busy, string statusLabel)
-    {
-        _isBusy = busy;
-        BtnQuickStandby.IsEnabled = !busy;
-        BtnTabStandard.IsEnabled = !busy;
-        BtnTabAdvanced.IsEnabled = !busy;
-        PanelProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        TxtStatusBadge.Text = statusLabel;
-        DotStatus.SetResourceReference(Shape.FillProperty, busy ? "StatusDotBusyBrush" : "StatusDotReadyBrush");
-        if (!busy)
-        {
-            _viewModel.Operation.IsIndeterminate = false;
-            _viewModel.Operation.CanCancel = false;
-            UpdateActionButtons();
-        }
-        else
-        {
-            UpdateActionButtons();
-        }
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        ThemeManager.ThemeChanged -= OnThemeChanged;
-        _telemetryTimer.Stop();
-        _operationCts?.Cancel();
-        if (_runLogWindow is not null)
-        {
-            _runLogWindow.Close();
-            _runLogWindow = null;
-        }
-
-        Dispose();
-        base.OnClosed(e);
-    }
-
-    public void Dispose()
-    {
-        _operationCts?.Dispose();
-        _operationCts = null;
-        GC.SuppressFinalize(this);
-    }
-
-    private void CancelOperation()
-    {
-        _operationCts?.Cancel();
-        _viewModel.Operation.CanCancel = false;
-        _viewModel.Operation.StepText = "Cancelling...";
-    }
-
-    private async void RunScan()
-    {
-        if (_isBusy || _isConfirming)
-        {
-            return;
-        }
-
-        SetBusy(true, "Scanning...");
-        _viewModel.Operation.CanCancel = true;
-        _operationCts?.Dispose();
-        _operationCts = new CancellationTokenSource();
-
-        var progress = new Progress<(int pct, string msg)>(p => _viewModel.Operation.Report(p.pct, p.msg));
-
-        try
-        {
-            AppendLog($"Scan started: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            _lastScan = await CleanupEngine.ScanAsync(BuildOptions(), progress, _operationCts.Token);
-            ScanSummary summary = ScanSummary.From(_lastScan);
-            TxtPreviewTitle.Text = summary.Title;
-            TxtPreviewDesc.Text = summary.Description;
-            TxtPreviewDetails.Text = summary.Details;
-            AppendLog(summary.LogMessage);
-        }
-        catch (OperationCanceledException)
-        {
-            TxtPreviewTitle.Text = "Scan cancelled";
-            TxtPreviewDesc.Text = "The scan was stopped before completion. Nothing was deleted.";
-            TxtPreviewDetails.Text = "Run Scan selected again to see the results.";
-            AppendLog("Scan cancelled by user.");
-        }
-        finally
-        {
-            SetBusy(false, "Ready");
-        }
-    }
-
-    // Called from the cleanup thread, so the question is shown on the window's own thread.
-    private Task<bool> ConfirmForceCloseAsync(IReadOnlyList<string> openApps) =>
-        Dispatcher.InvokeAsync(() =>
-        {
-            AppendLog($"Still open after being asked to close: {string.Join(", ", openApps)}");
-            return ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Apps Still Open", CleanupConfirmation.ForceClosePrompt, defaultToNo: true);
-        }).Task;
-
-    private async void RunClean()
-    {
-        if (_isBusy || _isConfirming)
-        {
-            return;
-        }
-
-        CleanupOptions opts = BuildOptions();
-
-        if (opts.CleanProtectedCaches && CleanupEngine.IsWindowsUpdateInstalling())
-        {
-            ThemedDialog.ShowWarning(this, AppInfo.DisplayName,
-                "Windows appears to be installing updates. Untick \"Prefetch & Windows Update cache\" or try again later.");
-            return;
-        }
-
-        if (CleanupConfirmation.IsRequired(opts))
-        {
-            _isConfirming = true;
-            UpdateActionButtons();
-            bool confirmed;
-            try
-            {
-                confirmed = ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Review & Confirm", CleanupConfirmation.BuildPrompt(opts));
-            }
-            finally
-            {
-                _isConfirming = false;
-                UpdateActionButtons();
-            }
-
-            if (!confirmed)
-            {
-                return;
-            }
-        }
-
-        SetBusy(true, "Optimizing...");
-        _viewModel.Operation.CanCancel = true;
-        _operationCts?.Dispose();
-        _operationCts = new CancellationTokenSource();
-
-        var progress = new Progress<(int pct, string msg)>(p => _viewModel.Operation.Report(p.pct, p.msg));
-
-        try
-        {
-            AppendLog($"Cleanup started: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            long estimatedBytes = _lastScan?.TotalBytes ?? 0;
-            CleanReport report = await CleanupEngine.ExecuteCleanAsync(opts, progress, estimatedBytes, ConfirmForceCloseAsync, _operationCts.Token);
-            _lastScan = null;
-            RefreshTelemetry();
-
-            CleanSummary summary = CleanSummary.From(report);
-            TxtPreviewTitle.Text = summary.Title;
-            TxtPreviewDesc.Text = summary.Description;
-            TxtPreviewDetails.Text = summary.Details;
-
-            foreach (CleanupOperationResult operation in report.Operations)
-            {
-                AppendLog($"{operation.Operation}: {operation.Status} — {operation.Detail}");
-                AppendLog($"{operation.Operation} duration: {operation.Duration.TotalMilliseconds:0} ms");
-                AppendDiagnostic(
-                    operation.Operation,
-                    operation.Status,
-                    operation.Detail,
-                    operation.Duration,
-                    retryCount: operation.Operation == "DNS Flush" ? Math.Max(0, report.DnsAttempts - 1) : 0,
-                    remediation: operation.Operation == "DNS Flush" && operation.Status == "Failed"
-                        ? "Check that the Windows DNS Client service is running and try again."
-                        : null);
-            }
-
-            foreach (SkippedCleanupItem item in report.SkippedItems.Take(20))
-            {
-                AppendDiagnostic("Skipped item", "Skipped", $"{DiagnosticLog.Redact(item.Path)} — reason: {item.Reason}");
-            }
-
-            AppendLog($"Cleanup completed in {report.Duration.TotalSeconds:0.0} seconds.");
-        }
-        catch (OperationCanceledException)
-        {
-            TxtPreviewTitle.Text = "Cleanup cancelled";
-            TxtPreviewDesc.Text = "The cleanup was stopped. Apps already closed and files already deleted stay that way.";
-            TxtPreviewDetails.Text = "Run Scan selected to see what is left.";
-            RefreshTelemetry();
-            AppendLog("Cleanup cancelled by user.");
-        }
-        finally
-        {
-            SetBusy(false, "Ready");
-        }
-    }
-
-    private async void BtnQuickStandby_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isBusy || _isConfirming)
-        {
-            return;
-        }
-
-        SetBusy(true, "Cleaning RAM...");
-        _viewModel.Operation.CanCancel = true;
-        _viewModel.Operation.IsIndeterminate = true;
-        _viewModel.Operation.PercentText = string.Empty;
-        _viewModel.Operation.StepText = AppRuntime.IsStoreEdition
-            ? "Trimming idle working sets..."
-            : "Running Standby Memory Cleaner...";
-
-        _operationCts?.Dispose();
-        _operationCts = new CancellationTokenSource();
-
-        try
-        {
-            QuickStandbySummary summary = await MainViewModel.RunQuickStandbyAsync(_operationCts.Token);
-            RefreshTelemetry();
-
-            TxtPreviewTitle.Text = summary.Title;
-            TxtPreviewDesc.Text = summary.Description;
-            TxtPreviewDetails.Text = summary.Details;
-            AppendLog(summary.LogMessage);
-        }
-        catch (OperationCanceledException)
-        {
-            TxtPreviewTitle.Text = "Memory cleanup cancelled";
-            TxtPreviewDesc.Text = "Memory cleanup was stopped before completion.";
-            TxtPreviewDetails.Text = "Memory that was already freed stays free. No files were changed.";
-            RefreshTelemetry();
-            AppendLog("Memory cleanup cancelled by user.");
-        }
-        finally
-        {
-            SetBusy(false, "Ready");
-        }
-    }
-
-    private void BtnAdminBadge_Click(object sender, RoutedEventArgs e)
-    {
-#if !STORE_EDITION
-        // Restarting as Administrator would stop a running scan or cleanup halfway.
-        if (AppRuntime.IsStoreEdition || _isBusy || _isConfirming)
-        {
-            return;
-        }
-
-        try
-        {
-            string? exePath = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exePath))
-            {
-                return;
-            }
-
-            using System.Diagnostics.Process? proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath)
-            {
-                UseShellExecute = true,
-                Verb = "runas"
-            });
-            if (proc is not null)
-            {
-                Application.Current.Shutdown();
-            }
-        }
-        catch
-        {
-            // User cancelled the UAC elevation prompt.
-        }
-#endif
-    }
-
-    private void BtnAbout_Click(object sender, RoutedEventArgs e)
-    {
-        string edition = AppRuntime.IsStoreEdition ? "Microsoft Store Edition" : "Desktop Edition";
-        ThemedDialog.ShowInfo(
-            this,
-            "About WinSmooth Pro",
-            $"{AppInfo.DisplayName} ({edition})\n" +
-            "Built on .NET 10.0 LTS (WPF) for Windows 10 & 11\n\n" +
-            "Copyright (C) 2026 Vorpilo\n\n" +
-            "This program comes with ABSOLUTELY NO WARRANTY. It is free software under the GNU GPL v3.\n\n" +
-            "Source code: https://github.com/Vorpilo/WinSmoothPro\n" +
-            "Privacy policy: https://github.com/Vorpilo/WinSmoothPro/blob/main/PRIVACY.md\n" +
-            "Third-party licenses: https://github.com/Vorpilo/WinSmoothPro/blob/main/THIRD-PARTY-LICENSES.md");
-    }
-
-    private void BtnProfiles_Click(object sender, RoutedEventArgs e)
-    {
-        string summary = _browsers.Count > 0
-            ? string.Join("\n", _browsers.Select(b => $"• {b.Name} ({b.BasePath})"))
-            : "No supported browsers detected.";
-        ThemedDialog.ShowInfo(
-            this,
-            "WinSmooth Pro — Browser Profiles",
-            $"Detected Browser Profiles (Cache Only — Logins & Bookmarks Stay Safe):\n\n{summary}");
-    }
-
-    private void AppendLog(string message)
-    {
-        _runLog.AppendLine(string.Create(CultureInfo.CurrentCulture, $"[{DateTime.Now:HH:mm:ss}] {DiagnosticLog.Redact(message)}"));
-        _runLogWindow?.UpdateContent(_runLog.ToString(), _diagnosticLog.ToString());
-    }
-
-    private void AppendDiagnostic(string operation, string status, string detail, TimeSpan? duration = null, int retryCount = 0, string? remediation = null)
-    {
-        _diagnosticLog.AppendLine(DiagnosticLog.Event(operation, status, detail, duration, retryCount, remediation));
-        _runLogWindow?.UpdateContent(_runLog.ToString(), _diagnosticLog.ToString());
-    }
-
-    private void ClearLogs()
-    {
-        _runLog.Clear();
-        _diagnosticLog.Clear();
-    }
+    private void BtnThemeToggle_Click(object sender, RoutedEventArgs e) => ThemeManager.ToggleTheme();
 
     private void BtnViewLog_Click(object sender, RoutedEventArgs e)
     {
         if (_runLogWindow is not null)
         {
-            _runLogWindow.UpdateContent(_runLog.ToString(), _diagnosticLog.ToString());
             if (_runLogWindow.WindowState == WindowState.Minimized)
             {
                 _runLogWindow.WindowState = WindowState.Normal;
@@ -535,11 +96,8 @@ public partial class MainWindow : Window, IDisposable
             return;
         }
 
-        _runLogWindow = new RunLogWindow(_runLog.ToString(), _diagnosticLog.ToString(), ClearLogs) { Owner = this };
+        _runLogWindow = new RunLogWindow(_viewModel.Log) { Owner = this };
         _runLogWindow.Closed += (_, _) => _runLogWindow = null;
         _runLogWindow.Show();
     }
-
-    private void BtnTabStandard_Click(object sender, RoutedEventArgs e) => SwitchMode(false);
-    private void BtnTabAdvanced_Click(object sender, RoutedEventArgs e) => SwitchMode(true);
 }

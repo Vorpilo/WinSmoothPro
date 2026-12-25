@@ -1,37 +1,28 @@
-using System;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using WinSmoothPro.Services;
+using WinSmoothPro.ViewModels;
 
 namespace WinSmoothPro;
 
 public partial class RunLogWindow : Window
 {
-    private const string EmptyLogText = "No run activity recorded yet.";
-    private const string EmptyDiagnosticsText = "No developer diagnostics recorded yet.";
+    private readonly RunLogViewModel _log;
 
-    private readonly Action? _onClear;
-
-    public RunLogWindow(string log, string diagnostics, Action? onClear = null)
+    public RunLogWindow(RunLogViewModel log)
     {
         InitializeComponent();
-        _onClear = onClear;
-        UpdateContent(log, diagnostics);
+        _log = log;
+        DataContext = log;
         SourceInitialized += (_, _) => WindowHelper.EnableDarkTitleBar(this);
-    }
-
-    public void UpdateContent(string log, string diagnostics)
-    {
-        TxtLog.Text = string.IsNullOrWhiteSpace(log) ? EmptyLogText : log;
-        TxtDiagnostics.Text = string.IsNullOrWhiteSpace(diagnostics) ? EmptyDiagnosticsText : diagnostics;
     }
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetText(BuildExportText());
+            Clipboard.SetText(_log.ExportText);
         }
         catch
         {
@@ -46,7 +37,7 @@ public partial class RunLogWindow : Window
             var dialog = new SaveFileDialog { Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*", FileName = "winsmooth-run-log.txt" };
             if (dialog.ShowDialog(this) == true)
             {
-                File.WriteAllText(dialog.FileName, BuildExportText());
+                File.WriteAllText(dialog.FileName, _log.ExportText);
             }
         }
         catch
@@ -54,22 +45,6 @@ public partial class RunLogWindow : Window
             ShowSafeNotice("Could not save the log file. Please choose another location and try again.");
         }
     }
-
-    private void Clear_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            _onClear?.Invoke();
-            TxtLog.Text = EmptyLogText;
-            TxtDiagnostics.Text = EmptyDiagnosticsText;
-        }
-        catch
-        {
-            // Never allow clearing the log window to throw.
-        }
-    }
-
-    private string BuildExportText() => $"RUN LOG\n{TxtLog.Text}\nDEVELOPER DIAGNOSTICS\n{TxtDiagnostics.Text}";
 
     private void ShowSafeNotice(string message)
     {

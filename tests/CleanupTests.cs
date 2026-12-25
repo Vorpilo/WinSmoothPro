@@ -499,6 +499,106 @@ public sealed class CleanupTests
         Assert.Equal(isNarrow, layout.IsNarrow);
     }
 
+    // Answers No to every question, so a test can never close apps or delete files.
+    private sealed class WindowStandIn : IWindowService
+    {
+        public int Shown { get; private set; }
+
+        public bool Confirm(string title, string message, bool defaultToNo = false)
+        {
+            Shown++;
+            return false;
+        }
+
+        public void ShowInfo(string title, string message) => Shown++;
+
+        public void ShowWarning(string title, string message) => Shown++;
+
+        public Task<bool> AskFromBackgroundAsync(Func<bool> question) => Task.FromResult(question());
+
+        public void CloseApp() => throw new InvalidOperationException("Tests must not close the app.");
+    }
+
+    [Fact]
+    public async Task MainViewModelShowsTheScanResult()
+    {
+        var viewModel = new MainViewModel(new WindowStandIn());
+        viewModel.Selection.ClearAll(); // Leaves only the DNS option, which has no files to measure.
+        Assert.Equal("Idle", viewModel.Operation.StatusText);
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("0 B", viewModel.Preview.Title);
+        Assert.Equal("Ready", viewModel.Operation.StatusText);
+        Assert.True(viewModel.Operation.IsFree);
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
+        Assert.Contains("Scan completed", viewModel.Log.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CleanupDoesNotStartWhenTheQuestionIsAnsweredWithNo()
+    {
+        var window = new WindowStandIn();
+        var viewModel = new MainViewModel(window);
+        viewModel.Selection.IsAdvancedMode = true;
+        viewModel.Selection.ClearAll();
+        viewModel.Selection.IsProtectedCachesAllowed = true;
+        viewModel.Selection.ProtectedCaches = true;
+
+        await viewModel.CleanCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, window.Shown);
+        Assert.Equal("Ready to scan", viewModel.Preview.Title);
+        Assert.Equal("Idle", viewModel.Operation.StatusText);
+    }
+
+    [Fact]
+    public void ButtonsAreOffWhenNothingIsSelectedOrSomethingRuns()
+    {
+        var viewModel = new MainViewModel(new WindowStandIn());
+        Assert.True(viewModel.ScanCommand.CanExecute(null));
+
+        viewModel.Operation.Begin("Working", "Step", hasPercent: true, canCancel: true);
+        Assert.False(viewModel.ScanCommand.CanExecute(null));
+        Assert.False(viewModel.ShowAdvancedCommand.CanExecute(null));
+        Assert.False(viewModel.Update.UpdateCommand.CanExecute(null));
+        Assert.True(viewModel.CancelCommand.CanExecute(null));
+
+        viewModel.Operation.End();
+        viewModel.ShowAdvancedCommand.Execute(null);
+        Assert.Equal("Advanced cleanup", viewModel.ModeTitle);
+        Assert.True(viewModel.ScanCommand.CanExecute(null));
+
+        viewModel.ClearAllCommand.Execute(null);
+        Assert.False(viewModel.ScanCommand.CanExecute(null));
+        Assert.False(viewModel.CleanCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData(false, false, "Standard User (Elevate)", true, false)]
+    [InlineData(false, true, "Administrator Mode", false, true)]
+    [InlineData(true, true, "Store Edition", false, false)]
+    public void EditionDecidesWhatIsOffered(bool isStore, bool isAdministrator, string badge, bool canElevate, bool protectedCaches)
+    {
+        var edition = new EditionViewModel(isStore, isAdministrator);
+
+        Assert.Equal(badge, edition.BadgeText);
+        Assert.Equal(canElevate, edition.CanElevate);
+        Assert.Equal(protectedCaches, edition.IsProtectedCachesAllowed);
+    }
+
+    [Fact]
+    public void RunLogHidesTheAccountNameAndCanBeCleared()
+    {
+        var log = new RunLogViewModel();
+
+        log.Add(@"Access denied: C:\Users\Secret\file.txt");
+        Assert.DoesNotContain("Secret", log.ExportText, StringComparison.Ordinal);
+
+        log.ClearCommand.Execute(null);
+        Assert.Contains("No run activity recorded yet.", log.ExportText, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void OperationViewModelReportsProgress()
     {
