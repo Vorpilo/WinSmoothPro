@@ -209,18 +209,16 @@ public static partial class NativeMemoryEngine
                 MemoryPurgeStandbyList
             ];
 
-            int succeeded = 0;
+            bool standbyPurged = false;
             foreach (int cmd in commands)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 int val = cmd;
-                if (NtSetSystemInformation(SystemMemoryListInformation, ref val, sizeof(int)) == 0)
-                {
-                    succeeded++;
-                }
+                bool succeeded = NtSetSystemInformation(SystemMemoryListInformation, ref val, sizeof(int)) == 0;
+                standbyPurged |= succeeded && cmd == MemoryPurgeStandbyList;
             }
 
-            return succeeded > 0;
+            return standbyPurged;
         }
         catch (OperationCanceledException)
         {

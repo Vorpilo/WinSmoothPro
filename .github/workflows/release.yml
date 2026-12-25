@@ -53,19 +53,25 @@ jobs:
           CERT_BASE64: ${{ secrets.CERT_BASE64 }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         run: |
+          # WinSmoothPro.csproj is the single source of the app version.
+          $csprojVersion = [regex]::Match((Get-Content -Raw "WinSmoothPro.csproj"), '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+          if ([string]::IsNullOrWhiteSpace($csprojVersion)) { Write-Error "WinSmoothPro.csproj has no <Version>."; exit 1 }
+
           if ($env:GITHUB_REF_TYPE -eq "tag") {
             $tag = $env:GITHUB_REF_NAME
           } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
             $tag = $env:INPUT_TAG.Trim()
           } else {
-            # WinSmoothPro.csproj is the single source of the app version.
-            $csprojVersion = [regex]::Match((Get-Content -Raw "WinSmoothPro.csproj"), '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
-            if ([string]::IsNullOrWhiteSpace($csprojVersion)) { Write-Error "WinSmoothPro.csproj has no <Version>."; exit 1 }
             $tag = "v$csprojVersion"
           }
 
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
             Write-Error "Invalid tag format '$tag'. Expected semantic version tag like v1.2.3."
+            exit 1
+          }
+
+          if ($tag -ne "v$csprojVersion") {
+            Write-Error "Tag '$tag' does not match version $csprojVersion in WinSmoothPro.csproj."
             exit 1
           }
 
@@ -96,6 +102,10 @@ jobs:
             Write-Host "::warning::No Windows code-signing certificate is configured. The EXE and MSIX files will not be Authenticode signed."
           }
           Write-Host "Building WinSmooth Pro $tag (Version: $cleanVersion | MSIX: $msixVersion)"
+
+      - name: Run all checks and tests before publishing
+        shell: pwsh
+        run: ./build.ps1
 
       - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 10 Desktop Runtime)
         run: |

@@ -33,6 +33,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An interrupted update download is removed at the next start.
 - The run log shows only the name of a Store app, not its window title, which can contain private details.
 - The header fits again at the smallest window size, and the results below "Cleanup preview" can be reached by scrolling.
+- The window now fits on small or strongly scaled screens, such as Full HD at 150%.
+- Apps are now closed as expected when the Windows account has a name such as "HP" or "Dell".
+- A second open copy of WinSmooth Pro is no longer closed during a cleanup.
+- An update no longer starts while a cleanup is running.
+- The result now says when a step was not completed, and no longer lists the Recycle Bin as skipped when emptying it failed.
+- The memory cleaner reports the Standby List as purged only when Windows really purged it.
+- The run log hides the Windows account name in every message.
+- Options that need Administrator rights now look switched off for a standard user.
 
 ## [1.3.1] - 2026-12-24
 

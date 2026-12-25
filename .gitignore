@@ -47,6 +47,8 @@ project.fragment.lock.json
 *.cer
 *.crt
 *.key
+*.pem
+!Assets/update-public.pem
 *.snk
 .env
 .env.*

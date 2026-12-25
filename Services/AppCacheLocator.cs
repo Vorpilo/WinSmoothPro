@@ -171,9 +171,19 @@ public static class AppCacheLocator
     private static bool IsPackageStore(string folder) =>
         Path.GetFileName(folder).StartsWith("archive-", StringComparison.OrdinalIgnoreCase);
 
-    private static bool ContainsLink(string folder) =>
-        new DirectoryInfo(folder).EnumerateFileSystemInfos("*", IncludeLinks)
-            .Any(item => (item.Attributes & FileAttributes.ReparsePoint) != 0);
+    private static bool ContainsLink(string folder)
+    {
+        try
+        {
+            return new DirectoryInfo(folder).EnumerateFileSystemInfos("*", IncludeLinks)
+                .Any(item => (item.Attributes & FileAttributes.ReparsePoint) != 0);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The folder changed while it was read. True means it is left alone.
+            return true;
+        }
+    }
 
     private static bool IsChromiumFolder(string folder) =>
         File.Exists(Path.Combine(folder, "Local State")) &&
