@@ -37,7 +37,10 @@ public static partial class ProcessManager
         "winsmoothpro",
 
         // Part of Windows, or ends together with the app that uses it.
-        "onedrive", "msedgewebview2",
+        "onedrive", "msedgewebview2", "widgetservice", "microsoftstartfeedprovider",
+
+        // Lenovo's on-screen display for the volume, brightness and Fn keys.
+        "tposd",
 
         // Screen readers and other accessibility tools.
         "narrator", "magnify", "osk", "nvda", "jfw",
@@ -49,7 +52,7 @@ public static partial class ProcessManager
     // Security, driver, hardware and VPN software, matched by its install folder.
     private static readonly string[] ProtectedFolders =
     [
-        @"\WindowsApps\MicrosoftWindows.", @"\WindowsApps\Microsoft.SecHealthUI",
+        @"\WindowsApps\MicrosoftWindows.", @"\WindowsApps\Microsoft.SecHealthUI", @"\Windows\System32\DriverStore\",
         @"\Windows Defender", @"\ESET\", @"\Avast Software\", @"\AVG\", @"\Avira\", @"\Kaspersky Lab\",
         @"\Malwarebytes\", @"\Bitdefender", @"\McAfee", @"\Norton", @"\Symantec\", @"\Sophos\", @"\Trend Micro\", @"\F-Secure\",
         @"\NVIDIA Corporation\", @"\AMD\", @"\Intel\", @"\Realtek\", @"\Synaptics\", @"\Elantech\", @"\Dolby\",
@@ -71,6 +74,28 @@ public static partial class ProcessManager
     private static unsafe partial bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* path, ref uint length);
 
     public static UserAppList GetUserApps() => TakeSnapshot().Apps;
+
+    public static bool IsInstallerRunning()
+    {
+        bool running = false;
+        foreach (Process process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                try
+                {
+                    running |= process.ProcessName.Equals("msiexec", StringComparison.OrdinalIgnoreCase) ||
+                        InstallerNames.Any(part => process.ProcessName.Contains(part, StringComparison.OrdinalIgnoreCase));
+                }
+                catch (InvalidOperationException)
+                {
+                    // The process has already exited.
+                }
+            }
+        }
+
+        return running;
+    }
 
     /// <summary>Decides whether a process belongs to an app the user started.</summary>
     public static bool IsUserApp(string name, string? path, bool hasWindow, string windowsFolder)
