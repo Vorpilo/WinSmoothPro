@@ -58,6 +58,7 @@ public partial class MainWindow
             string label = $"Update to v{_availableUpdate.Version}";
             TxtUpdatesLabel.Text = label;
             AutomationProperties.SetName(BtnUpdates, label);
+            BtnUpdates.ToolTip = label;
             AppendLog($"Update available: v{_availableUpdate.Version}");
         }
     }

@@ -60,7 +60,7 @@ cd WinSmoothPro
 
 ## Build Toolchain
 
-- **SDK & Runtime:** `.NET 10.0 LTS` (`net10.0-windows`, pinned in `.github/tools/dotnet.txt`)
+- **SDK & Runtime:** `.NET 10.0 LTS` (`net10.0-windows`, pinned in `global.json`, so every PC and GitHub build with the same SDK version line)
 - **UI Framework:** Windows Presentation Foundation (WPF) with the MVVM Community Toolkit
 - **Tests:** `xUnit v3` on `Microsoft.Testing.Platform` (`global.json`)
 - **CI / Security:** GitHub Actions (`windows-latest`), CodeQL, Gitleaks, Dependabot

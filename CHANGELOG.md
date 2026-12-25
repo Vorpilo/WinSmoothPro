@@ -42,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The memory cleaner reports the Standby List as purged only when Windows really purged it.
 - The run log hides the Windows account name in every message.
 - Options that need Administrator rights now look switched off for a standard user.
+- The layout now adapts to the window: plain numbers replace the gauges on low screens so the results stay readable, header buttons show only icons in a narrow window, and the content stays centered on wide monitors.
+- GitHub now builds releases with the .NET 10 SDK. It had switched to the .NET 11 SDK by itself.
 
 ## [1.3.1] - 2026-12-24
 

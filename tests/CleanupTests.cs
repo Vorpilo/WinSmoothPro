@@ -484,6 +484,21 @@ public sealed class CleanupTests
         Assert.False(selection.ProtectedCaches);
     }
 
+    [Theory]
+    [InlineData(1280, 686, true, false)] // Full HD laptop at 150%, maximized
+    [InlineData(1140, 745, false, false)] // Normal window
+    [InlineData(940, 560, true, true)] // Smallest window
+    [InlineData(3440, 1400, false, false)] // Ultrawide monitor
+    public void LayoutAdaptsToTheWindowSize(double width, double height, bool isLow, bool isNarrow)
+    {
+        var layout = new LayoutViewModel();
+
+        layout.Update(width, height);
+
+        Assert.Equal(isLow, layout.IsLow);
+        Assert.Equal(isNarrow, layout.IsNarrow);
+    }
+
     [Fact]
     public void OperationViewModelReportsProgress()
     {
