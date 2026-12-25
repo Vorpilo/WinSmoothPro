@@ -4,7 +4,7 @@
         Title="WinSmooth Pro"
         Icon="Assets/WinSmoothPro.ico"
         Width="1140" Height="745"
-        MinWidth="990" MinHeight="680"
+        MinWidth="1060" MinHeight="720"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgMainBrush}"
@@ -96,7 +96,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="M12,3 A4.5,4.5 0 1,0 12,12 A4.5,4.5 0 1,0 12,3 Z M3.5,21 C3.5,16.5 7,14 12,14 C17,14 20.5,16.5 20.5,21 Z"
                                       Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtProfilesLabel" Text="Profiles: detecting..." VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtProfilesLabel" Text="Profiles" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Border Background="{DynamicResource SegmentTrackBgBrush}" BorderBrush="{DynamicResource SegmentTrackBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="3">
@@ -194,7 +194,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="All internet browsers cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="Chrome, Edge, Brave, Opera &amp; Firefox. Passwords and bookmarks stay intact." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Chrome, Edge, Brave, Vivaldi, Opera &amp; Firefox. Passwords and bookmarks stay intact." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </CheckBox>
@@ -228,7 +228,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="Quick DNS flush" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="Clears the Windows DNS cache. Newer Windows versions need Administrator mode for this." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Clears the Windows DNS cache. Newer Windows versions allow this only for Administrators." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </CheckBox>
@@ -276,7 +276,7 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Detailed system file cleanup" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="Error reports and crash dumps, yours and the whole PC's. Use Administrator mode to clean everything." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock x:Name="TxtDetailedSystemDesc" Text="Error reports and crash dumps, yours and the whole PC's. Some of them need Administrator rights." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>
@@ -320,7 +320,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkShaderThumb" AutomationProperties.Name="DirectX shader cache" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.ShaderThumb}">
+                                    <CheckBox x:Name="ChkShaderThumb" AutomationProperties.Name="Graphics shader cache" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.ShaderThumb}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -331,8 +331,8 @@
                                                       Fill="{DynamicResource IconGlyphSecondaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="DirectX shader cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock Text="Clears stale GPU shader caches (games rebuild clean shaders automatically)." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock Text="Graphics shader cache" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Clears DirectX, NVIDIA, AMD and Intel shader caches. Games and apps build them again." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>
@@ -349,7 +349,7 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="DNS flush" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock Text="Clears the Windows DNS cache and checks the result. Newer Windows versions need Administrator mode for this." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock Text="Clears the Windows DNS cache and checks the result. Newer Windows versions allow this only for Administrators." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>
@@ -502,7 +502,9 @@
                                 </Border>
                             </Grid>
 
-                            <Grid Grid.Row="1">
+                            <!-- Fills the card when there is room, and scrolls as one part when the window is small -->
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
@@ -518,13 +520,12 @@
 
                                 <!-- Detail Breakdown Well -->
                                 <Border Grid.Row="1" Background="{DynamicResource BgWellBrush}" BorderBrush="{DynamicResource BgWellBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="13,10">
-                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-                                        <TextBlock x:Name="TxtPreviewDetails"
-                                                   Text="1. Toggle cleanup and memory options on the left.&#x0a;2. Run Scan selected to inspect reclaimable space.&#x0a;3. Review and clean safely with full run logging."
-                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="20" TextWrapping="Wrap"/>
-                                    </ScrollViewer>
+                                    <TextBlock x:Name="TxtPreviewDetails"
+                                               Text="1. Toggle cleanup and memory options on the left.&#x0a;2. Run Scan selected to inspect reclaimable space.&#x0a;3. Review and clean safely with full run logging."
+                                               FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="20" TextWrapping="Wrap"/>
                                 </Border>
                             </Grid>
+                            </ScrollViewer>
 
                             <!-- Progress Dock -->
                             <StackPanel x:Name="PanelProgress" Grid.Row="2" Visibility="Collapsed" Margin="0,12,0,0">

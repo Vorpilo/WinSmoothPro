@@ -53,11 +53,13 @@ public static partial class ProcessManager
     private static readonly string[] ProtectedFolders =
     [
         @"\WindowsApps\MicrosoftWindows.", @"\WindowsApps\Microsoft.SecHealthUI", @"\Windows\System32\DriverStore\",
+        @"\Microsoft\OneDrive\", @"\Microsoft OneDrive\", @"\Microsoft Shared\ink\",
         @"\Windows Defender", @"\ESET\", @"\Avast Software\", @"\AVG\", @"\Avira\", @"\Kaspersky Lab\",
         @"\Malwarebytes\", @"\Bitdefender", @"\McAfee", @"\Norton", @"\Symantec\", @"\Sophos\", @"\Trend Micro\", @"\F-Secure\",
         @"\NVIDIA Corporation\", @"\AMD\", @"\Intel\", @"\Realtek\", @"\Synaptics\", @"\Elantech\", @"\Dolby\",
-        @"\Logitech\", @"\LogiOptionsPlus\", @"\Lenovo\", @"\Dell\", @"\HP\", @"\ASUS\", @"\Acer\", @"\MSI\",
-        @"\WireGuard\", @"\OpenVPN", @"\NordVPN\", @"\ProtonVPN\", @"\Proton\VPN\", @"\Cloudflare\"
+        @"\Logitech\", @"\LogiOptionsPlus\", @"\Lenovo\", @"\Dell\", @"\HP\", @"\Hewlett-Packard\", @"\ASUS\", @"\Acer\", @"\MSI\",
+        @"\Waves\", @"\Razer\", @"\Corsair\", @"\SteelSeries\", @"\Tablet\", @"\Microsoft Mouse and Keyboard Center\",
+        @"\WireGuard\", @"\OpenVPN", @"\NordVPN\", @"\ProtonVPN\", @"\Proton\VPN\", @"\Cloudflare\", @"\Tailscale\", @"\Mullvad VPN\", @"\ExpressVPN\", @"\Surfshark\"
     ];
 
     private static readonly string[] InstallerNames = ["setup", "install", "unins"];
@@ -118,6 +120,17 @@ public static partial class ProcessManager
 
         // Tools inside the Windows folder count only while the user has them open, such as Notepad.
         return hasWindow || !path.StartsWith(windowsFolder.TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Returns only the app name from a Store app title such as "Inbox - Mail". The rest can be private,
+    /// such as a file name or an e-mail address, and does not belong in the log.
+    /// </summary>
+    public static string GetStoreAppName(string title)
+    {
+        int split = title.LastIndexOf("- ", StringComparison.Ordinal);
+        string name = (split < 0 ? title : title[(split + 2)..]).Trim(' ', '\u200E');
+        return name.Length == 0 ? "Store app" : name;
     }
 
     /// <summary>
@@ -232,7 +245,7 @@ public static partial class ProcessManager
         var open = new SortedSet<string>(apps.Where(app => app.HasWindow).Select(app => app.Name), StringComparer.OrdinalIgnoreCase);
         foreach (AppWindow window in closable.Where(window => !appIds.Contains(window.ProcessId)))
         {
-            open.Add(window.ClassName == FolderWindowClass || window.Title.Length == 0 ? "File Explorer" : window.Title);
+            open.Add(window.ClassName == FolderWindowClass ? "File Explorer" : GetStoreAppName(window.Title));
         }
 
         var background = new SortedSet<string>(apps.Select(app => app.Name), StringComparer.OrdinalIgnoreCase);

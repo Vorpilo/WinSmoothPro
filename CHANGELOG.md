@@ -25,8 +25,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - The diagnostics no longer count a successful first DNS flush as a retry.
 - The Portable edition no longer tries to delete the files it is running from.
-- The DNS flush no longer says "Succeeded" when Windows ignored it. Newer Windows versions allow it only in Administrator mode, and the app now says so.
+- The DNS flush no longer says "Succeeded" when Windows ignored it. Newer Windows versions allow it only for Administrators, and the app now says so.
 - The DNS option no longer mentions a network refresh that never happened.
+- The "apps still open" question now highlights No, and Enter chooses it, so unsaved work is not lost by accident.
+- "Elevate" no longer interrupts a running scan or cleanup.
+- Automatic update checks can now also be turned off while an update is waiting.
+- An interrupted update download is removed at the next start.
+- The run log shows only the name of a Store app, not its window title, which can contain private details.
+- The header fits again at the smallest window size, and the results below "Cleanup preview" can be reached by scrolling.
 
 ## [1.3.1] - 2026-12-24
 
