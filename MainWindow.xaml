@@ -4,7 +4,7 @@
         Title="WinSmooth Pro"
         Icon="Assets/WinSmoothPro.ico"
         Width="1140" Height="745"
-        MinWidth="1060" MinHeight="720"
+        MinWidth="1060" MinHeight="660"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgMainBrush}"

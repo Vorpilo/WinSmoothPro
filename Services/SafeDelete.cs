@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -95,11 +96,19 @@ public static partial class SafeDelete
 
     private static unsafe string? GetFinalPath(SafeFileHandle handle)
     {
-        char[] buffer = new char[32768];
-        fixed (char* start = buffer)
+        // Runs for every deleted file, so the large buffer is reused.
+        char[] buffer = ArrayPool<char>.Shared.Rent(32768);
+        try
         {
-            uint length = GetFinalPathNameByHandle(handle, start, (uint)buffer.Length, 0);
-            return length == 0 || length >= buffer.Length ? null : new string(start, 0, (int)length);
+            fixed (char* start = buffer)
+            {
+                uint length = GetFinalPathNameByHandle(handle, start, (uint)buffer.Length, 0);
+                return length == 0 || length >= buffer.Length ? null : new string(start, 0, (int)length);
+            }
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer);
         }
     }
 

@@ -20,6 +20,7 @@ public static partial class ProcessManager
     private const uint QueryLimitedInformation = 0x1000;
     private const string FolderWindowClass = "CabinetWClass";
     private const string StoreAppWindowClass = "ApplicationFrameWindow";
+    private const string UsersFolder = @":\Users\";
 
     private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(3);
@@ -34,7 +35,6 @@ public static partial class ProcessManager
         "startmenuexperiencehost", "textinputhost", "securityhealthsystray",
         "securityhealthservice", "msmpeng", "nissrv", "wudfhost", "spoolsv",
         "lsaiso", "taskmgr", "applicationframehost", "systemsettings", "lockapp",
-        "winsmoothpro",
 
         // Part of Windows, or ends together with the app that uses it.
         "onedrive", "msedgewebview2", "widgetservice", "microsoftstartfeedprovider",
@@ -103,6 +103,7 @@ public static partial class ProcessManager
     public static bool IsUserApp(string name, string? path, bool hasWindow, string windowsFolder)
     {
         if (ProtectedProcesses.Contains(name) ||
+            name.StartsWith("WinSmooth", StringComparison.OrdinalIgnoreCase) ||
             InstallerNames.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
@@ -113,13 +114,26 @@ public static partial class ProcessManager
             return hasWindow;
         }
 
-        if (ProtectedFolders.Any(folder => path.Contains(folder, StringComparison.OrdinalIgnoreCase)))
+        string location = WithoutAccountName(path);
+        if (ProtectedFolders.Any(folder => location.Contains(folder, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
 
         // Tools inside the Windows folder count only while the user has them open, such as Notepad.
         return hasWindow || !path.StartsWith(windowsFolder.TrimEnd('\\') + '\\', StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A Windows account can be called "HP" or "Dell", which must not be taken for an install folder.
+    private static string WithoutAccountName(string path)
+    {
+        if (path.IndexOf(UsersFolder, StringComparison.OrdinalIgnoreCase) != 1)
+        {
+            return path;
+        }
+
+        int end = path.IndexOf('\\', 1 + UsersFolder.Length);
+        return end < 0 ? path : path[end..];
     }
 
     /// <summary>

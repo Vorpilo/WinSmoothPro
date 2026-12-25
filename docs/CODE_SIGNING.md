@@ -1,6 +1,6 @@
 # Code Signing Guide for WinSmooth Pro
 
-Every release has **GitHub Build Provenance Attestation** and **SHA-256 checksums** (`SHA256SUMS.txt`), which need no setup. Releases also need the update key described below. To eliminate Windows SmartScreen "Unknown Publisher" warnings for end users, choose one of the three signing options below — all automated via GitHub Actions with **no local build required**.
+Every release has **GitHub Build Provenance Attestation** and **SHA-256 checksums** (`SHA256SUMS.txt`), which need no setup. Releases also need the update key described below. To eliminate Windows SmartScreen "Unknown Publisher" warnings for end users, choose one of the three signing options below. None of them needs a local build.
 
 ---
 

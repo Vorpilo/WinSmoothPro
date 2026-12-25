@@ -130,6 +130,12 @@ public partial class MainWindow
 
     private async Task InstallUpdateAsync(UpdateInfo update)
     {
+        // A cleanup can start while the app waits for GitHub, and a restart would stop it halfway.
+        if (_isBusy || _isConfirming)
+        {
+            return;
+        }
+
         if (!ThemedDialog.Confirm(this, UpdateTitle,
             $"Download and install v{update.Version}?\n\nWinSmooth Pro will restart."))
         {

@@ -61,6 +61,18 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void CleanSummarySaysWhenAStepWasNotDone()
+    {
+        var dns = new CleanupOperationResult("DNS Flush", "Not done", "only for Administrators", TimeSpan.Zero);
+        var report = new CleanReport(0, 0, 0, 0, [], [], false, 1, false, null, 0, TimeSpan.Zero, [dns]);
+
+        var summary = CleanSummary.From(report);
+
+        Assert.Equal("Some steps were not completed. See the list below.", summary.Description);
+        Assert.DoesNotContain("Scan estimate", summary.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CleanupConfirmationNotRequiredForRoutineOptions()
     {
         var options = new CleanupOptions(false, true, true, false, false, true, false, false, false, []);
@@ -223,6 +235,9 @@ public sealed class CleanupTests
     [InlineData("tposd", @"C:\Windows\System32\DriverStore\FileRepository\hotkey\tposd.exe", true, false)]
     [InlineData("driverpanel", @"C:\Windows\System32\DriverStore\FileRepository\audio\driverpanel.exe", true, false)]
     [InlineData("WidgetService", @"C:\Program Files\WindowsApps\Microsoft.WidgetsPlatformRuntime_1\WidgetService.exe", false, false)]
+    [InlineData("Discord", @"C:\Users\HP\AppData\Local\Discord\Discord.exe", true, true)]
+    [InlineData("HPSystemEventUtility", @"C:\Program Files\HP\HP System Event\HPSystemEventUtility.exe", false, false)]
+    [InlineData("WinSmooth-Lite", @"C:\Users\Me\Downloads\WinSmooth-Lite.exe", true, false)]
     [InlineData("FileCoAuth", @"C:\Users\Me\AppData\Local\Microsoft\OneDrive\25.1\FileCoAuth.exe", false, false)]
     [InlineData("TabTip", @"C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe", true, false)]
     [InlineData("nvda", @"C:\Program Files (x86)\NVDA\nvda.exe", false, false)]

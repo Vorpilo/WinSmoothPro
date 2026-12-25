@@ -143,8 +143,9 @@ public static partial class CleanupEngine
         {
             return await Task.Run(CountDnsEntries, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is TimeoutException or COMException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // The count is only extra information, so a problem with it must not stop the cleanup.
             return null;
         }
     }
@@ -361,7 +362,7 @@ public static partial class CleanupEngine
             {
                 return new FileInfo(dir).Length;
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return 0;
             }

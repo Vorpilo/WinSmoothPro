@@ -37,6 +37,7 @@ public partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
+        FitToScreen();
         _viewModel.ScanCommand = new RelayCommand(RunScan, CanRun);
         _viewModel.CleanCommand = new RelayCommand(RunClean, CanRun);
         _viewModel.CancelCommand = new RelayCommand(CancelOperation, () => _viewModel.Operation.CanCancel);
@@ -61,6 +62,16 @@ public partial class MainWindow : Window, IDisposable
         SourceInitialized += (_, _) => WindowHelper.EnableDarkTitleBar(this);
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         InitializeUpdates();
+    }
+
+    // A small or strongly scaled screen can be lower than the normal window, which would hide the buttons.
+    private void FitToScreen()
+    {
+        Rect screen = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, screen.Width);
+        MinHeight = Math.Min(MinHeight, screen.Height);
+        Width = Math.Min(Width, screen.Width);
+        Height = Math.Min(Height, screen.Height);
     }
 
     private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
@@ -283,7 +294,7 @@ public partial class MainWindow : Window, IDisposable
         }
         finally
         {
-            SetBusy(false, "Scan Ready");
+            SetBusy(false, "Ready");
         }
     }
 
@@ -420,6 +431,7 @@ public partial class MainWindow : Window, IDisposable
         {
             TxtPreviewTitle.Text = "Memory cleanup cancelled";
             TxtPreviewDesc.Text = "Memory cleanup was stopped before completion.";
+            TxtPreviewDetails.Text = "Memory that was already freed stays free. No files were changed.";
             RefreshTelemetry();
             AppendLog("Memory cleanup cancelled by user.");
         }
@@ -490,7 +502,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void AppendLog(string message)
     {
-        _runLog.AppendLine(string.Create(CultureInfo.CurrentCulture, $"[{DateTime.Now:HH:mm:ss}] {message}"));
+        _runLog.AppendLine(string.Create(CultureInfo.CurrentCulture, $"[{DateTime.Now:HH:mm:ss}] {DiagnosticLog.Redact(message)}"));
         _runLogWindow?.UpdateContent(_runLog.ToString(), _diagnosticLog.ToString());
     }
 
