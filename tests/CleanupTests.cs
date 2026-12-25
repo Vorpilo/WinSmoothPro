@@ -234,6 +234,18 @@ public sealed class CleanupTests
         }
     }
 
+    [Theory]
+    [InlineData(true, 23, 3, true, "Succeeded")]
+    [InlineData(true, 3, 3, true, "Succeeded")]
+    [InlineData(true, 0, 0, true, "Succeeded")]
+    [InlineData(true, null, null, true, "Succeeded")]
+    [InlineData(true, 23, 3, false, "Succeeded")]
+    [InlineData(true, 0, 0, false, "Not done")]
+    [InlineData(true, null, null, false, "Not done")]
+    [InlineData(false, 23, 23, true, "Failed")]
+    public void DnsFlushIsTrustedOnlyWhenWindowsAllowsIt(bool accepted, int? before, int? after, bool isAdministrator, string expected) =>
+        Assert.Equal(expected, CleanupEngine.DescribeDnsFlush(accepted, before, after, isAdministrator).status);
+
     [Fact]
     public void RepeatedTempFolderCountsOnce()
     {

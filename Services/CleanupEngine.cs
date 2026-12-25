@@ -136,6 +136,51 @@ public static partial class CleanupEngine
         }
     }
 
+    /// <summary>Counts the Windows DNS cache entries, or returns null if Windows does not answer.</summary>
+    private static async Task<int?> CountDnsEntriesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await Task.Run(CountDnsEntries, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is TimeoutException or COMException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // Reads the same Windows list as the PowerShell command Get-DnsClientCache.
+    private static int? CountDnsEntries()
+    {
+        if (Type.GetTypeFromProgID("WbemScripting.SWbemLocator") is not Type type || Activator.CreateInstance(type) is not object instance)
+        {
+            return null;
+        }
+
+        dynamic locator = instance;
+        dynamic service = locator.ConnectServer(".", @"root\StandardCimv2");
+        return (int)service.ExecQuery("SELECT * FROM MSFT_DNSClientCache").Count;
+    }
+
+    /// <summary>
+    /// Decides whether a DNS flush can be trusted. Newer Windows versions report success to a normal user without
+    /// flushing anything, and show that user an empty list. A few entries always remain, even after a real flush.
+    /// </summary>
+    public static (string status, string detail) DescribeDnsFlush(bool accepted, int? before, int? after, bool isAdministrator)
+    {
+        if (!accepted)
+        {
+            return ("Failed", "Windows did not clear the DNS cache");
+        }
+
+        if (!isAdministrator && (before is null or 0))
+        {
+            return ("Not done", "this version of Windows needs Administrator mode for it");
+        }
+
+        return ("Succeeded", before is null || after is null ? "flushed, but the entries could not be counted" : $"{before} entries before, {after} after");
+    }
+
     private static IEnumerable<CleanTarget> GetTempTargets(TimeSpan userTempAge)
     {
         DateTime now = DateTime.UtcNow;
@@ -703,12 +748,16 @@ public static partial class CleanupEngine
             cancellationToken.ThrowIfCancellationRequested();
             var operationTimer = Stopwatch.StartNew();
             progress?.Report((86, "Flushing Windows DNS resolver cache..."));
-            (dnsFlushed, dnsAttempts) = await FlushDnsCacheAsync(cancellationToken).ConfigureAwait(false);
+            int? entriesBefore = await CountDnsEntriesAsync(cancellationToken).ConfigureAwait(false);
+            (bool accepted, dnsAttempts) = await FlushDnsCacheAsync(cancellationToken).ConfigureAwait(false);
+            int? entriesAfter = await CountDnsEntriesAsync(cancellationToken).ConfigureAwait(false);
+            (string status, string detail) = DescribeDnsFlush(accepted, entriesBefore, entriesAfter, SystemTelemetry.IsAdministrator());
+            dnsFlushed = status == "Succeeded";
             operationTimer.Stop();
             operations.Add(new CleanupOperationResult(
                 "DNS Flush",
-                dnsFlushed ? "Succeeded" : "Failed",
-                dnsFlushed ? $"DNS cache flushed after {dnsAttempts} attempt(s)" : $"Windows DNS cache flush failed after {dnsAttempts} attempt(s)",
+                status,
+                detail,
                 operationTimer.Elapsed));
         }
 

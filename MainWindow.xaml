@@ -216,7 +216,7 @@
                                     </Grid>
                                 </CheckBox>
 
-                                <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS refresh" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.QuickDns}">
+                                <CheckBox x:Name="ChkQuickDns" AutomationProperties.Name="Quick DNS flush" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.QuickDns}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -227,8 +227,8 @@
                                                   Fill="{DynamicResource IconGlyphPrimaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="Quick DNS refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="Flushes the Windows DNS cache." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Quick DNS flush" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Clears the Windows DNS cache. Newer Windows versions need Administrator mode for this." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </CheckBox>
@@ -337,7 +337,7 @@
                                         </Grid>
                                     </CheckBox>
 
-                                    <CheckBox x:Name="ChkDnsFlush" AutomationProperties.Name="DNS flush and network refresh" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.DnsFlush}">
+                                    <CheckBox x:Name="ChkDnsFlush" AutomationProperties.Name="DNS flush" Style="{StaticResource ModernCheckBox}" IsChecked="{Binding Selection.DnsFlush}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -348,8 +348,8 @@
                                                       Stroke="{DynamicResource IconGlyphPrimaryBrush}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="16" Height="16" Stretch="Uniform"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="DNS flush &amp; network refresh" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock Text="Resets cached DNS resolver lookups directly via Windows DNS API." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock Text="DNS flush" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Clears the Windows DNS cache and checks the result. Newer Windows versions need Administrator mode for this." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </CheckBox>
