@@ -60,6 +60,7 @@ public partial class MainWindow : Window, IDisposable
         _telemetryTimer.Start();
 
         ThemeManager.ThemeChanged += OnThemeChanged;
+        SizeChanged += (_, e) => _viewModel.Layout.Update(e.NewSize.Width, e.NewSize.Height);
         SourceInitialized += (_, _) => WindowHelper.EnableDarkTitleBar(this);
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         InitializeUpdates();

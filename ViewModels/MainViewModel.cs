@@ -14,6 +14,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public OperationViewModel Operation { get; } = new();
 
+    public LayoutViewModel Layout { get; } = new();
+
     public RelayCommand? ScanCommand { get; set; }
 
     public RelayCommand? CleanCommand { get; set; }
