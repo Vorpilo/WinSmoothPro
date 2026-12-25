@@ -1,58 +1,55 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
 using WinSmoothPro.Services;
 
 namespace WinSmoothPro.ViewModels;
 
-public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
+/// <summary>The cleanup options the user has switched on.</summary>
+public sealed partial class CleanupSelectionViewModel : ObservableObject
 {
-    private bool _killApps = true;
-    private bool _normalTemp = true;
-    private bool _browsers = true;
-    private bool _appCaches = true;
-    private bool _quickDns = true;
-    private bool _quickRam;
-    private bool _detailedSystem = true;
-    private bool _protectedCaches;
-    private bool _standbyMemory;
-    private bool _shaderThumb;
-    private bool _dnsFlush = true;
-    private bool _recycleBin;
-    private bool _isAdvancedMode;
-    private bool _isProtectedCachesAllowed = true;
+    [ObservableProperty]
+    public partial bool KillApps { get; set; } = true;
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    [ObservableProperty]
+    public partial bool NormalTemp { get; set; } = true;
 
-    public bool KillApps { get => _killApps; set => Set(ref _killApps, value); }
-    public bool NormalTemp { get => _normalTemp; set => Set(ref _normalTemp, value); }
-    public bool Browsers { get => _browsers; set => Set(ref _browsers, value); }
-    public bool AppCaches { get => _appCaches; set => Set(ref _appCaches, value); }
-    public bool QuickDns { get => _quickDns; set => Set(ref _quickDns, value); }
-    public bool QuickRam { get => _quickRam; set => Set(ref _quickRam, value); }
-    public bool DetailedSystem { get => _detailedSystem; set => Set(ref _detailedSystem, value); }
-    public bool StandbyMemory { get => _standbyMemory; set => Set(ref _standbyMemory, value); }
-    public bool ShaderThumb { get => _shaderThumb; set => Set(ref _shaderThumb, value); }
-    public bool DnsFlush { get => _dnsFlush; set => Set(ref _dnsFlush, value); }
-    public bool RecycleBin { get => _recycleBin; set => Set(ref _recycleBin, value); }
+    [ObservableProperty]
+    public partial bool Browsers { get; set; } = true;
 
-    public bool ProtectedCaches { get => _protectedCaches; set => Set(ref _protectedCaches, value && _isProtectedCachesAllowed); }
+    [ObservableProperty]
+    public partial bool AppCaches { get; set; } = true;
 
-    public bool IsAdvancedMode { get => _isAdvancedMode; set => Set(ref _isAdvancedMode, value); }
+    [ObservableProperty]
+    public partial bool QuickDns { get; set; } = true;
 
-    public bool IsProtectedCachesAllowed
-    {
-        get => _isProtectedCachesAllowed;
-        set
-        {
-            Set(ref _isProtectedCachesAllowed, value);
-            if (!value)
-            {
-                ProtectedCaches = false;
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial bool QuickRam { get; set; }
+
+    [ObservableProperty]
+    public partial bool DetailedSystem { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool StandbyMemory { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShaderThumb { get; set; }
+
+    [ObservableProperty]
+    public partial bool DnsFlush { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool RecycleBin { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsAdvancedMode { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsProtectedCachesAllowed { get; set; } = true;
+
+    /// <summary>Stays off while the app does not run as Administrator.</summary>
+    public bool ProtectedCaches { get; set => SetProperty(ref field, value && IsProtectedCachesAllowed); }
 
     public int SelectedCount => new[] { KillApps, NormalTemp, Browsers, AppCaches }
         .Concat(IsAdvancedMode
@@ -117,14 +114,22 @@ public sealed class CleanupSelectionViewModel : INotifyPropertyChanged
         CleanProtectedCaches: IsAdvancedMode && ProtectedCaches,
         CleanAppCaches: AppCaches);
 
-    private void Set(ref bool field, bool value, [CallerMemberName] string? name = null)
+    partial void OnIsProtectedCachesAllowedChanged(bool value)
     {
-        if (field != value)
+        if (!value)
         {
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedCount)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedCountText)));
+            ProtectedCaches = false;
+        }
+    }
+
+    // Every switch, and the mode, changes how many options are selected.
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is not (nameof(SelectedCount) or nameof(SelectedCountText)))
+        {
+            OnPropertyChanged(nameof(SelectedCount));
+            OnPropertyChanged(nameof(SelectedCountText));
         }
     }
 }

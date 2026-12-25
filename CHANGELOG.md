@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - You are warned to save your work first, and asked again before an app that keeps a window open is stopped. Choosing No cancels the cleanup.
 - Once all apps are closed, your Temp folder keeps only files from the last hour instead of 24 hours. The 24-hour limit still applies while an installer is running or waiting for a restart.
 - Folders that Windows blocks are now reported, with a note when Administrator mode would help.
+- The app now uses the MVVM Community Toolkit inside. It looks and works the same.
 
 ### Fixed
 - The diagnostics no longer count a successful first DNS flush as a retry.

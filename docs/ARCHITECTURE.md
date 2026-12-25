@@ -34,7 +34,7 @@ WinSmoothPro/
 │   ├── UpdatePreference.cs         # Stores whether to check for updates at startup
 │   ├── UpdateService.cs            # Downloads, verifies and installs an update
 │   └── WindowHelper.cs             # Shared Windows 10/11 DWM title bar, border & corner helper ([LibraryImport])
-├── ViewModels/                     # Selection, progress and telemetry state, result texts and warnings
+├── ViewModels/                     # MVVM state and commands (CommunityToolkit.Mvvm), result texts and warnings
 ├── tests/                          # xUnit v3 unit test suite (Microsoft.Testing.Platform)
 ├── docs/                           # Architecture & Code Signing guides
 ├── samples/                        # PowerShell verification & shortcut helper scripts

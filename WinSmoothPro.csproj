@@ -41,6 +41,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
     <Resource Include="Assets\WinSmoothPro.ico" />
     <EmbeddedResource Include="Assets\update-public.pem" LogicalName="WinSmoothPro.update-public.pem" />

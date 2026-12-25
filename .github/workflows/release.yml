@@ -107,7 +107,7 @@ jobs:
         shell: pwsh
         run: ./build.ps1
 
-      - name: Publish Ultra-Compact Lite EXE (~0.3 MB, requires .NET 10 Desktop Runtime)
+      - name: Publish Compact Lite EXE (requires .NET 10 Desktop Runtime)
         run: |
           dotnet publish WinSmoothPro.csproj `
             -c Release `

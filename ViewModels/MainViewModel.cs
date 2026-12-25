@@ -1,18 +1,13 @@
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using WinSmoothPro.Services;
 
 namespace WinSmoothPro.ViewModels;
 
-public sealed class MainViewModel
+public sealed partial class MainViewModel : ObservableObject
 {
-    public MainViewModel()
-    {
-        SelectAllCommand = new RelayCommand(() => Selection.SelectAll(), () => true);
-        ClearAllCommand = new RelayCommand(() => Selection.ClearAll(), () => true);
-        ResetDefaultsCommand = new RelayCommand(() => Selection.ResetDefaults(), () => true);
-    }
-
     public TelemetryViewModel Telemetry { get; } = new();
 
     public CleanupSelectionViewModel Selection { get; } = new();
@@ -25,11 +20,14 @@ public sealed class MainViewModel
 
     public RelayCommand? CancelCommand { get; set; }
 
-    public RelayCommand SelectAllCommand { get; }
+    [RelayCommand]
+    private void SelectAll() => Selection.SelectAll();
 
-    public RelayCommand ClearAllCommand { get; }
+    [RelayCommand]
+    private void ClearAll() => Selection.ClearAll();
 
-    public RelayCommand ResetDefaultsCommand { get; }
+    [RelayCommand]
+    private void ResetDefaults() => Selection.ResetDefaults();
 
     public static async Task<QuickStandbySummary> RunQuickStandbyAsync(CancellationToken cancellationToken)
     {

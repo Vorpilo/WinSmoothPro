@@ -459,6 +459,32 @@ public sealed class CleanupTests
     }
 
     [Fact]
+    public void SelectionViewModelUpdatesTheCountWhenASwitchChanges()
+    {
+        var selection = new CleanupSelectionViewModel();
+        var changed = new List<string?>();
+        selection.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        selection.KillApps = false;
+
+        Assert.Equal("4 selected", selection.SelectedCountText);
+        Assert.Equal([nameof(selection.KillApps), nameof(selection.SelectedCount), nameof(selection.SelectedCountText)], changed);
+    }
+
+    [Fact]
+    public void ProtectedCachesNeedAdministratorRights()
+    {
+        var selection = new CleanupSelectionViewModel { ProtectedCaches = true };
+        Assert.True(selection.ProtectedCaches);
+
+        selection.IsProtectedCachesAllowed = false;
+        Assert.False(selection.ProtectedCaches);
+
+        selection.ProtectedCaches = true;
+        Assert.False(selection.ProtectedCaches);
+    }
+
+    [Fact]
     public void OperationViewModelReportsProgress()
     {
         var operation = new OperationViewModel();
