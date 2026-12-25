@@ -8,7 +8,7 @@
   <Identity
     Name="Vorpilo.WinSmoothPro"
     Publisher="CN=C0C67D55-3158-4140-8847-0EC4226BA148"
-    Version="1.3.1.0"
+    Version="1.4.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

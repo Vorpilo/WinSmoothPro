@@ -6,46 +6,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
 ### Added
 - New "App & developer caches" option, on by default: cleans the rebuildable caches of Electron and WebView2 apps (such as Claude, Discord and Teams), NuGet, npm, pip, uv, pnpm and Go.
 - Browser cleaning now also covers component, shader and shared-dictionary caches, Opera's second data folder, and Firefox startup and thumbnail caches.
 - Shader cleaning now also covers AMD, Intel and more NVIDIA folders.
-- The run log now names the apps that were closed or kept running.
 - Detailed system cleanup now covers error reports and crash dumps for the whole PC: `ProgramData` WER reports, `Minidump`, `LiveKernelReports` and `MEMORY.DMP`. Administrator mode is needed to clean all of them.
 - Temporary folder cleanup now covers `Windows\SystemTemp`.
+- The run log now names the apps that were closed or kept running, and unexpected errors.
 - The DNS flush now shows how many entries the cache had before and after.
+- The layout now adapts to the window. On low screens, plain numbers replace the gauges so the results stay readable. In a narrow window, header buttons show only their icon. On wide monitors, the content stays centered.
 
 ### Changed
-- Download files now have short names without a version number: `WinSmooth-Lite.exe`, `WinSmooth-Portable.exe` and `WinSmooth-Store.msix`. v1.4.x releases also carry the old names, so v1.3.x can update itself.
 - "Close all apps first" now closes every app before cleaning starts, including tray apps, terminals, editors, Store apps and File Explorer windows. Windows, security, driver, VPN and accessibility programs keep running.
-- You are warned to save your work first, and asked again before an app that keeps a window open is stopped. Choosing No cancels the cleanup.
+- You are warned to save your work first, and asked again before an app that keeps a window open is stopped. The second question highlights No, which cancels the cleanup.
 - Once all apps are closed, your Temp folder keeps only files from the last hour instead of 24 hours. The 24-hour limit still applies while an installer is running or waiting for a restart.
+- Download files now have short names without a version number: `WinSmooth-Lite.exe`, `WinSmooth-Portable.exe` and `WinSmooth-Store.msix`. v1.4.x releases also carry the old names, so v1.3.x can update itself.
 - Folders that Windows blocks are now reported, with a note when Administrator mode would help.
-- The app now uses the MVVM Community Toolkit inside. It looks and works the same.
+- Buttons and options that cannot be used at the moment now look switched off.
+- The app now uses the MVVM Community Toolkit inside.
+- Releases are now built with a fixed .NET 10 SDK version line, and only after all tests pass.
 
 ### Fixed
-- The diagnostics no longer count a successful first DNS flush as a retry.
-- The Portable edition no longer tries to delete the files it is running from.
 - The DNS flush no longer says "Succeeded" when Windows ignored it. Newer Windows versions allow it only for Administrators, and the app now says so.
 - The DNS option no longer mentions a network refresh that never happened.
-- The "apps still open" question now highlights No, and Enter chooses it, so unsaved work is not lost by accident.
-- "Elevate" no longer interrupts a running scan or cleanup.
-- Automatic update checks can now also be turned off while an update is waiting.
-- An interrupted update download is removed at the next start.
-- The run log shows only the name of a Store app, not its window title, which can contain private details.
-- The header fits again at the smallest window size, and the results below "Cleanup preview" can be reached by scrolling.
-- The window now fits on small or strongly scaled screens, such as Full HD at 150%.
-- Apps are now closed as expected when the Windows account has a name such as "HP" or "Dell".
-- A second open copy of WinSmooth Pro is no longer closed during a cleanup.
-- An update no longer starts while a cleanup is running.
 - The result now says when a step was not completed, and no longer lists the Recycle Bin as skipped when emptying it failed.
 - The memory cleaner reports the Standby List as purged only when Windows really purged it.
+- The result of the last run no longer stays on screen while a new one is running.
+- The window now fits on small or strongly scaled screens, such as Full HD at 150%.
+- "Elevate" and an update can no longer interrupt a running scan or cleanup.
+- Automatic update checks can now also be turned off while an update is waiting.
+- An interrupted update download is removed at the next start.
+- The Portable edition no longer tries to delete the files it is running from.
 - The run log hides the Windows account name in every message.
-- Options that need Administrator rights now look switched off for a standard user.
-- An unexpected error during a scan or cleanup is now also written to the run log.
-- Buttons that cannot be used during a cleanup, such as Elevate and Updates, are now switched off instead of doing nothing.
-- The layout now adapts to the window: plain numbers replace the gauges on low screens so the results stay readable, header buttons show only icons in a narrow window, and the content stays centered on wide monitors.
-- GitHub now builds releases with the .NET 10 SDK. It had switched to the .NET 11 SDK by itself.
+- The diagnostics no longer count a successful first DNS flush as a retry.
 
 ## [1.3.1] - 2026-12-24
 
