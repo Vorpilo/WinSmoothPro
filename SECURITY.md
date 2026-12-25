@@ -6,8 +6,8 @@ Only the latest stable release of **WinSmooth Pro** (`.NET 10.0 LTS`) receives s
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.3.x   | :white_check_mark: |
-| < 1.3   | :x:                |
+| 1.4.x   | :white_check_mark: |
+| < 1.4   | :x:                |
 
 ## Transparency & System Safety
 

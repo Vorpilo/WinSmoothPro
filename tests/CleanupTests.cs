@@ -525,10 +525,18 @@ public sealed class CleanupTests
         var viewModel = new MainViewModel(new WindowStandIn());
         viewModel.Selection.ClearAll(); // Leaves only the DNS option, which has no files to measure.
         Assert.Equal("Idle", viewModel.Operation.StatusText);
+        var titles = new List<string>();
+        viewModel.Preview.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(viewModel.Preview.Title))
+            {
+                titles.Add(viewModel.Preview.Title);
+            }
+        };
 
         await viewModel.ScanCommand.ExecuteAsync(null);
 
-        Assert.Equal("0 B", viewModel.Preview.Title);
+        Assert.Equal(["Scanning...", "0 B"], titles);
         Assert.Equal("Ready", viewModel.Operation.StatusText);
         Assert.True(viewModel.Operation.IsFree);
         Assert.False(viewModel.CancelCommand.CanExecute(null));

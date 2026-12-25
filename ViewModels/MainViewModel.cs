@@ -83,6 +83,7 @@ public sealed partial class MainViewModel : ObservableObject
         "Scan",
         "Scanning...",
         "Starting the scan...",
+        "Measuring the selected items. Nothing is deleted.",
         hasPercent: true,
         async token =>
         {
@@ -117,6 +118,7 @@ public sealed partial class MainViewModel : ObservableObject
             "Cleanup",
             "Optimizing...",
             "Starting the cleanup...",
+            "Cleaning the selected items. You can cancel at any time.",
             hasPercent: true,
             async token =>
             {
@@ -139,6 +141,7 @@ public sealed partial class MainViewModel : ObservableObject
         "Memory cleanup",
         "Cleaning RAM...",
         Edition.QuickMemoryStep,
+        "Freeing memory that idle apps do not need.",
         hasPercent: false,
         async token =>
         {
@@ -206,7 +209,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Runs one operation at a time, and handles cancelling and unexpected errors the same way for all.</summary>
-    private async Task RunAsync(string name, string status, string firstStep, bool hasPercent, Func<CancellationToken, Task> work, Action whenCancelled)
+    private async Task RunAsync(string name, string status, string firstStep, string description, bool hasPercent, Func<CancellationToken, Task> work, Action whenCancelled)
     {
         if (!IsFree)
         {
@@ -217,6 +220,7 @@ public sealed partial class MainViewModel : ObservableObject
         using var cancellation = new CancellationTokenSource();
         _cancellation = cancellation;
         Operation.Begin(status, firstStep, hasPercent, canCancel: true);
+        Preview.Show(status, description, "The result appears here when it is finished.");
         try
         {
             await work(cancellation.Token);
