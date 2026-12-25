@@ -223,6 +223,8 @@ public sealed class CleanupTests
     [InlineData("tposd", @"C:\Windows\System32\DriverStore\FileRepository\hotkey\tposd.exe", true, false)]
     [InlineData("driverpanel", @"C:\Windows\System32\DriverStore\FileRepository\audio\driverpanel.exe", true, false)]
     [InlineData("WidgetService", @"C:\Program Files\WindowsApps\Microsoft.WidgetsPlatformRuntime_1\WidgetService.exe", false, false)]
+    [InlineData("FileCoAuth", @"C:\Users\Me\AppData\Local\Microsoft\OneDrive\25.1\FileCoAuth.exe", false, false)]
+    [InlineData("TabTip", @"C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe", true, false)]
     [InlineData("nvda", @"C:\Program Files (x86)\NVDA\nvda.exe", false, false)]
     [InlineData("AppSetup", @"C:\Users\Me\Downloads\AppSetup.exe", true, false)]
     [InlineData("unknown", null, false, false)]
@@ -264,6 +266,14 @@ public sealed class CleanupTests
     [InlineData(false, 23, 23, true, "Failed")]
     public void DnsFlushIsTrustedOnlyWhenWindowsAllowsIt(bool accepted, int? before, int? after, bool isAdministrator, string expected) =>
         Assert.Equal(expected, CleanupEngine.DescribeDnsFlush(accepted, before, after, isAdministrator).status);
+
+    [Theory]
+    [InlineData("Calculator", "Calculator")]
+    [InlineData("me@example.com \u200E- Mail", "Mail")]
+    [InlineData("My - secret - plan.txt - Viewer", "Viewer")]
+    [InlineData("", "Store app")]
+    public void StoreAppNameLeavesOutPrivateTitleParts(string title, string expected) =>
+        Assert.Equal(expected, ProcessManager.GetStoreAppName(title));
 
     [Fact]
     public void RepeatedTempFolderCountsOnce()

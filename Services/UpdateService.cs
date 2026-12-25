@@ -81,11 +81,13 @@ public static class UpdateService
         }
     }
 
-    public static void RemoveOldVersion()
+    /// <summary>Removes the previous version, and a download that was interrupted.</summary>
+    public static void RemoveLeftovers()
     {
         if (Environment.ProcessPath is string exePath)
         {
             TryDelete(exePath + ".old");
+            TryDelete(exePath + ".new");
         }
     }
 

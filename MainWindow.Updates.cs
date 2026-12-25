@@ -22,7 +22,7 @@ public partial class MainWindow
             return;
         }
 
-        UpdateService.RemoveOldVersion();
+        UpdateService.RemoveLeftovers();
         BtnUpdates.Visibility = Visibility.Visible;
         ContentRendered += async (_, _) => await CheckOnStartupAsync();
     }
@@ -102,8 +102,7 @@ public partial class MainWindow
 
             if (_availableUpdate is null)
             {
-                UpdatePreference.Save(ThemedDialog.Confirm(this, UpdateTitle,
-                    $"You have the latest version ({AppInfo.VersionTag}).\n\nCheck automatically each time the app starts?"));
+                AskAboutStartupCheck($"You have the latest version ({AppInfo.VersionTag}).");
             }
             else
             {
@@ -126,11 +125,15 @@ public partial class MainWindow
         }
     }
 
+    private void AskAboutStartupCheck(string intro) =>
+        UpdatePreference.Save(ThemedDialog.Confirm(this, UpdateTitle, $"{intro}\n\nCheck automatically each time the app starts?"));
+
     private async Task InstallUpdateAsync(UpdateInfo update)
     {
         if (!ThemedDialog.Confirm(this, UpdateTitle,
             $"Download and install v{update.Version}?\n\nWinSmooth Pro will restart."))
         {
+            AskAboutStartupCheck($"v{update.Version} was not installed.");
             return;
         }
 

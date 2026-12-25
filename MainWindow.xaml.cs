@@ -46,7 +46,7 @@ public partial class MainWindow : Window, IDisposable
         TxtVersion.Text = AppInfo.VersionTag;
         _viewModel.Selection.PropertyChanged += (_, _) => UpdateActionButtons();
         _browsers = CleanupEngine.DetectInstalledBrowsers();
-        TxtProfilesLabel.Text = $"Profiles: {_browsers.Count} detected";
+        TxtProfilesLabel.Text = $"Profiles: {_browsers.Count}";
 
         UpdateEditionAndPrivilegeUi();
         UpdateThemeToggleUi();
@@ -278,6 +278,7 @@ public partial class MainWindow : Window, IDisposable
         {
             TxtPreviewTitle.Text = "Scan cancelled";
             TxtPreviewDesc.Text = "The scan was stopped before completion. Nothing was deleted.";
+            TxtPreviewDetails.Text = "Run Scan selected again to see the results.";
             AppendLog("Scan cancelled by user.");
         }
         finally
@@ -291,7 +292,7 @@ public partial class MainWindow : Window, IDisposable
         Dispatcher.InvokeAsync(() =>
         {
             AppendLog($"Still open after being asked to close: {string.Join(", ", openApps)}");
-            return ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Apps Still Open", CleanupConfirmation.ForceClosePrompt);
+            return ThemedDialog.Confirm(this, $"{AppInfo.DisplayName} — Apps Still Open", CleanupConfirmation.ForceClosePrompt, defaultToNo: true);
         }).Task;
 
     private async void RunClean()
@@ -376,7 +377,8 @@ public partial class MainWindow : Window, IDisposable
         catch (OperationCanceledException)
         {
             TxtPreviewTitle.Text = "Cleanup cancelled";
-            TxtPreviewDesc.Text = "Cleanup was stopped by user. Refreshing live system telemetry.";
+            TxtPreviewDesc.Text = "The cleanup was stopped. Apps already closed and files already deleted stay that way.";
+            TxtPreviewDetails.Text = "Run Scan selected to see what is left.";
             RefreshTelemetry();
             AppendLog("Cleanup cancelled by user.");
         }
@@ -430,7 +432,8 @@ public partial class MainWindow : Window, IDisposable
     private void BtnAdminBadge_Click(object sender, RoutedEventArgs e)
     {
 #if !STORE_EDITION
-        if (AppRuntime.IsStoreEdition)
+        // Restarting as Administrator would stop a running scan or cleanup halfway.
+        if (AppRuntime.IsStoreEdition || _isBusy || _isConfirming)
         {
             return;
         }

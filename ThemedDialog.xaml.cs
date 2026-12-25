@@ -6,7 +6,7 @@ namespace WinSmoothPro;
 
 public partial class ThemedDialog : Window
 {
-    private ThemedDialog(Window? owner, string title, string message, bool isWarning, bool isConfirm)
+    private ThemedDialog(Window? owner, string title, string message, bool isWarning, bool isConfirm, bool defaultToNo = false)
     {
         InitializeComponent();
         Title = title;
@@ -35,6 +35,13 @@ public partial class ThemedDialog : Window
             BtnPrimary.Content = "Yes";
             BtnSecondary.Content = "No";
             BtnSecondary.Visibility = Visibility.Visible;
+            BtnPrimary.IsDefault = !defaultToNo;
+            BtnSecondary.IsDefault = defaultToNo;
+            if (defaultToNo)
+            {
+                // The highlighted button must be the one that Enter chooses.
+                (BtnPrimary.Style, BtnSecondary.Style) = (BtnSecondary.Style, BtnPrimary.Style);
+            }
         }
         else
         {
@@ -57,9 +64,10 @@ public partial class ThemedDialog : Window
         Close();
     }
 
-    public static bool Confirm(Window? owner, string title, string message)
+    /// <summary>Asks a Yes/No question. Set <paramref name="defaultToNo"/> when Yes can lose the user's work.</summary>
+    public static bool Confirm(Window? owner, string title, string message, bool defaultToNo = false)
     {
-        var dialog = new ThemedDialog(owner, title, message, isWarning: true, isConfirm: true);
+        var dialog = new ThemedDialog(owner, title, message, isWarning: true, isConfirm: true, defaultToNo);
         return dialog.ShowDialog() == true;
     }
 

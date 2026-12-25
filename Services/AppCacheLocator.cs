@@ -50,7 +50,10 @@ public static class AppCacheLocator
     };
 
     /// <summary>Lists app and developer tool caches, leaving out browsers, which have their own option.</summary>
-    public static AppCacheResult Find(IEnumerable<string> browserFolders, CancellationToken cancellationToken)
+    /// <param name="browserFolders">Folders of browsers, which are cleaned separately.</param>
+    /// <param name="appsWillClose">True while scanning if running tools will be closed before the cleanup.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    public static AppCacheResult Find(IEnumerable<string> browserFolders, bool appsWillClose, CancellationToken cancellationToken)
     {
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -81,7 +84,7 @@ public static class AppCacheLocator
         string uvCache = Path.Combine(local, @"uv\cache");
         if (Directory.Exists(uvCache))
         {
-            if (IsUvRunning(uvCache))
+            if (!appsWillClose && IsUvRunning(uvCache))
             {
                 leftAlone.Add(new(uvCache, "In use by a running uv tool"));
             }

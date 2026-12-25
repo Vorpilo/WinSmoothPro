@@ -175,7 +175,7 @@ public static partial class CleanupEngine
 
         if (!isAdministrator && (before is null or 0))
         {
-            return ("Not done", "this version of Windows needs Administrator mode for it");
+            return ("Not done", "this version of Windows allows it only for Administrators");
         }
 
         return ("Succeeded", before is null || after is null ? "flushed, but the entries could not be counted" : $"{before} entries before, {after} after");
@@ -322,8 +322,8 @@ public static partial class CleanupEngine
         }
     }
 
-    private static AppCacheResult FindAppCaches(CleanupOptions opts, CancellationToken cancellationToken) =>
-        AppCacheLocator.Find(opts.Browsers.SelectMany(GetBrowserDataFolders), cancellationToken);
+    private static AppCacheResult FindAppCaches(CleanupOptions opts, bool appsWillClose, CancellationToken cancellationToken) =>
+        AppCacheLocator.Find(opts.Browsers.SelectMany(GetBrowserDataFolders), appsWillClose, cancellationToken);
 
     private static string[] SafeGetDirectories(string path)
     {
@@ -357,7 +357,14 @@ public static partial class CleanupEngine
     {
         if (File.Exists(dir))
         {
-            return new FileInfo(dir).Length;
+            try
+            {
+                return new FileInfo(dir).Length;
+            }
+            catch (IOException)
+            {
+                return 0;
+            }
         }
 
         if (!Directory.Exists(dir) || IsReparsePoint(dir))
@@ -622,7 +629,7 @@ public static partial class CleanupEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 progress?.Report((74, "Finding app and developer tool caches..."));
-                appBytes = UniqueFolders(FindAppCaches(opts, cancellationToken).Folders).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
+                appBytes = UniqueFolders(FindAppCaches(opts, appsWillClose: opts.KillBackgroundApps, cancellationToken).Folders).Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
             long sysBytes = 0;
@@ -637,7 +644,7 @@ public static partial class CleanupEngine
             if (opts.CleanShaderAndThumbnails)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report((95, "Checking DirectX shader & thumbnail caches..."));
+                progress?.Report((95, "Checking graphics shader caches..."));
                 shaderBytes = GetShaderAndThumbFolders().Sum(folder => MeasureDirectorySize(folder, null, cancellationToken));
             }
 
@@ -706,7 +713,7 @@ public static partial class CleanupEngine
                 string detail = $"{opFiles} deleted; {opSkipped} skipped{note}";
                 if (opBlocked > 0)
                 {
-                    detail += SystemTelemetry.IsAdministrator() ? $"; {opBlocked} protected by Windows" : $"; {opBlocked} need Administrator mode";
+                    detail += SystemTelemetry.IsAdministrator() ? $"; {opBlocked} protected by Windows" : $"; {opBlocked} need Administrator rights";
                 }
 
                 operationTimer.Stop();
@@ -726,7 +733,7 @@ public static partial class CleanupEngine
 
             if (opts.CleanAppCaches)
             {
-                AppCacheResult caches = FindAppCaches(opts, cancellationToken);
+                AppCacheResult caches = FindAppCaches(opts, appsWillClose: false, cancellationToken);
                 CleanGroup("App Caches", 64, "Cleaning app and developer tool caches...", ToTargets(UniqueFolders(caches.Folders)), leftAlone: caches.LeftAlone);
             }
 
@@ -737,7 +744,7 @@ public static partial class CleanupEngine
 
             if (opts.CleanShaderAndThumbnails)
             {
-                CleanGroup("Shader Cache", 80, "Cleaning DirectX shader cache...", ToTargets(GetShaderAndThumbFolders()));
+                CleanGroup("Shader Cache", 80, "Cleaning graphics shader caches...", ToTargets(GetShaderAndThumbFolders()));
             }
         }, cancellationToken).ConfigureAwait(false);
 

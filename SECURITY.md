@@ -39,4 +39,5 @@ Deleting a secret from a file does **not** remove it from Git history. If a code
 
 1. **Revoke and rotate immediately:** Revoke the leaked certificate with your Certificate Authority (or rotate the Azure OIDC / GitHub token) right away.
 2. **Replace GitHub Secrets:** Update the repository's **Settings → Secrets and variables → Actions** with the new rotated credentials.
-3. **Audit releases & history:** Check recent GitHub Releases and workflow logs for unauthorized use, and run the **Gitleaks** history scan (`.github/workflows/history.yml`) to confirm no secrets remain in tracked files.
+3. **If the update key leaks** (`UPDATE_SIGNING_KEY` / `UPDATE_SIGNING_KEY_PASSWORD`): Create a new key, replace both secrets and `Assets/update-public.pem`, and publish a new version. Installed versions trust only the old key, so ask users to download that version by hand once. An attacker would also need write access to this repository's releases to misuse the key.
+4. **Audit releases & history:** Check recent GitHub Releases and workflow logs for unauthorized use, and run the **Gitleaks** history scan (`.github/workflows/history.yml`) to confirm no secrets remain in tracked files.
