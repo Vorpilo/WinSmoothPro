@@ -43,7 +43,10 @@ public sealed partial class CleanupSelectionViewModel : ObservableObject
     public partial bool RecycleBin { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStandardMode))]
     public partial bool IsAdvancedMode { get; set; }
+
+    public bool IsStandardMode => !IsAdvancedMode;
 
     [ObservableProperty]
     public partial bool IsProtectedCachesAllowed { get; set; } = true;
