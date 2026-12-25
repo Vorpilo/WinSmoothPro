@@ -1,36 +1,42 @@
 using System;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
 using WinSmoothPro.Services;
 
 namespace WinSmoothPro.ViewModels;
 
-public sealed class TelemetryViewModel : INotifyPropertyChanged
+/// <summary>Live memory and system disk values for the two gauges.</summary>
+public sealed partial class TelemetryViewModel : ObservableObject
 {
-    private string _ramPercentText = "0%";
-    private string _ramFreeText = "Measuring RAM...";
-    private Geometry _ramArc = Geometry.Empty;
-    private bool _isRamHigh;
-    private string _diskPercentText = "0%";
-    private string _diskFreeText = "Measuring...";
-    private string _diskLabel = "System Disk";
-    private string _driveCode = "C:";
-    private Geometry _diskArc = Geometry.Empty;
-    private bool _isDiskHigh;
+    [ObservableProperty]
+    public partial string RamPercentText { get; private set; } = "0%";
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    [ObservableProperty]
+    public partial string RamFreeText { get; private set; } = "Measuring RAM...";
 
-    public string RamPercentText { get => _ramPercentText; private set => Set(ref _ramPercentText, value); }
-    public string RamFreeText { get => _ramFreeText; private set => Set(ref _ramFreeText, value); }
-    public Geometry RamArc { get => _ramArc; private set => Set(ref _ramArc, value); }
-    public bool IsRamHigh { get => _isRamHigh; private set => Set(ref _isRamHigh, value); }
-    public string DiskPercentText { get => _diskPercentText; private set => Set(ref _diskPercentText, value); }
-    public string DiskFreeText { get => _diskFreeText; private set => Set(ref _diskFreeText, value); }
-    public string DiskLabel { get => _diskLabel; private set => Set(ref _diskLabel, value); }
-    public string DriveCode { get => _driveCode; private set => Set(ref _driveCode, value); }
-    public Geometry DiskArc { get => _diskArc; private set => Set(ref _diskArc, value); }
-    public bool IsDiskHigh { get => _isDiskHigh; private set => Set(ref _isDiskHigh, value); }
+    [ObservableProperty]
+    public partial Geometry RamArc { get; private set; } = Geometry.Empty;
+
+    [ObservableProperty]
+    public partial bool IsRamHigh { get; private set; }
+
+    [ObservableProperty]
+    public partial string DiskPercentText { get; private set; } = "0%";
+
+    [ObservableProperty]
+    public partial string DiskFreeText { get; private set; } = "Measuring...";
+
+    [ObservableProperty]
+    public partial string DiskLabel { get; private set; } = "System Disk";
+
+    [ObservableProperty]
+    public partial string DriveCode { get; private set; } = "C:";
+
+    [ObservableProperty]
+    public partial Geometry DiskArc { get; private set; } = Geometry.Empty;
+
+    [ObservableProperty]
+    public partial bool IsDiskHigh { get; private set; }
 
     public void Update(TelemetrySnapshot snapshot)
     {
@@ -59,14 +65,5 @@ public sealed class TelemetryViewModel : INotifyPropertyChanged
         DriveCode = snapshot.DriveLabel;
         DiskLabel = $"System Disk ({snapshot.DriveLabel})";
         DiskFreeText = $"{SystemTelemetry.FormatBytes(snapshot.FreeDiskBytes)} free";
-    }
-
-    private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (!Equals(field, value))
-        {
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        }
     }
 }

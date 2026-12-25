@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
 using WinSmoothPro.Services;
 using WinSmoothPro.ViewModels;
 
@@ -41,7 +42,7 @@ public partial class MainWindow : Window, IDisposable
         _viewModel.ScanCommand = new RelayCommand(RunScan, CanRun);
         _viewModel.CleanCommand = new RelayCommand(RunClean, CanRun);
         _viewModel.CancelCommand = new RelayCommand(CancelOperation, () => _viewModel.Operation.CanCancel);
-        _viewModel.Operation.PropertyChanged += (_, _) => _viewModel.CancelCommand?.RaiseCanExecuteChanged();
+        _viewModel.Operation.PropertyChanged += (_, _) => _viewModel.CancelCommand?.NotifyCanExecuteChanged();
         DataContext = _viewModel;
         Title = $"{AppInfo.DisplayName} — Windows 10 & 11 Optimizer";
         TxtVersion.Text = AppInfo.VersionTag;
@@ -205,8 +206,8 @@ public partial class MainWindow : Window, IDisposable
 
     private void UpdateActionButtons()
     {
-        _viewModel.ScanCommand?.RaiseCanExecuteChanged();
-        _viewModel.CleanCommand?.RaiseCanExecuteChanged();
+        _viewModel.ScanCommand?.NotifyCanExecuteChanged();
+        _viewModel.CleanCommand?.NotifyCanExecuteChanged();
     }
 
     private bool CanRun() => !_isBusy && !_isConfirming && _viewModel.Selection.SelectedCount > 0;
@@ -486,7 +487,8 @@ public partial class MainWindow : Window, IDisposable
             "Copyright (C) 2026 Vorpilo\n\n" +
             "This program comes with ABSOLUTELY NO WARRANTY. It is free software under the GNU GPL v3.\n\n" +
             "Source code: https://github.com/Vorpilo/WinSmoothPro\n" +
-            "Privacy policy: https://github.com/Vorpilo/WinSmoothPro/blob/main/PRIVACY.md");
+            "Privacy policy: https://github.com/Vorpilo/WinSmoothPro/blob/main/PRIVACY.md\n" +
+            "Third-party licenses: https://github.com/Vorpilo/WinSmoothPro/blob/main/THIRD-PARTY-LICENSES.md");
     }
 
     private void BtnProfiles_Click(object sender, RoutedEventArgs e)
