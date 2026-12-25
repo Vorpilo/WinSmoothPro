@@ -22,8 +22,6 @@ public sealed record CleanSummary(string Title, string Description, string Detai
             $"• Apps Closed: {report.AppsClosed}\n" +
             $"• Apps Still Running: {(report.AppsNotClosed.Count == 0 ? "None" : string.Join(", ", report.AppsNotClosed))}\n" +
             $"{ramLine}\n" +
-            $"• DNS Cache: {(report.DnsFlushed ? "Flushed" : "Skipped")}\n" +
-            $"• DNS Attempts: {report.DnsAttempts}\n" +
             $"• Skipped Items: {report.SkippedItems.Count}\n" +
             $"• Recycle Bin: {(report.RecycleBinEmptied ? "Emptied" : "Skipped")}\n" +
             $"• Scan estimate: {SystemTelemetry.FormatBytes(report.EstimatedBytes)}\n" +

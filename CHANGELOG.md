@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The run log now names the apps that were closed or kept running.
 - Detailed system cleanup now covers error reports and crash dumps for the whole PC: `ProgramData` WER reports, `Minidump`, `LiveKernelReports` and `MEMORY.DMP`. Administrator mode is needed to clean all of them.
 - Temporary folder cleanup now covers `Windows\SystemTemp`.
+- The DNS flush now shows how many entries the cache had before and after.
 
 ### Changed
 - "Close all apps first" now closes every app before cleaning starts, including tray apps, terminals, editors, Store apps and File Explorer windows. Windows, security, driver, VPN and accessibility programs keep running.
@@ -23,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - The diagnostics no longer count a successful first DNS flush as a retry.
 - The Portable edition no longer tries to delete the files it is running from.
+- The DNS flush no longer says "Succeeded" when Windows ignored it. Newer Windows versions allow it only in Administrator mode, and the app now says so.
+- The DNS option no longer mentions a network refresh that never happened.
 
 ## [1.3.1] - 2026-12-24
 
