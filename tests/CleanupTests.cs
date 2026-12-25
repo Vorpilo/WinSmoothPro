@@ -102,6 +102,25 @@ public sealed class CleanupTests
         Assert.Null(UpdateManifest.Read(signed.Manifest, signed.Signature, signed.PublicKey, "lite", new Version(1, 3, 0)));
     }
 
+    [Theory]
+    [InlineData("WinSmooth-Lite.exe", true)]
+    [InlineData("WinSmoothPro-v1.5.0-win-x64-lite.exe", true)]
+    [InlineData("WinSmooth-Portable.exe", false)]
+    public void UpdateManifestAcceptsShortAndLongNamesOfTheSameEdition(string fileName, bool accepted)
+    {
+        var signed = SignedUpdate("1.5.0", fileName);
+        UpdateInfo? Read() => UpdateManifest.Read(signed.Manifest, signed.Signature, signed.PublicKey, "lite", new Version(1, 4, 0));
+
+        if (accepted)
+        {
+            Assert.Equal(fileName, Read()?.FileName);
+        }
+        else
+        {
+            Assert.Throws<InvalidDataException>(() => Read());
+        }
+    }
+
     [Fact]
     public void UpdateManifestRejectsChangedContentAndWrongFileName()
     {

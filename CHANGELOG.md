@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The DNS flush now shows how many entries the cache had before and after.
 
 ### Changed
+- Download files now have short names without a version number: `WinSmooth-Lite.exe`, `WinSmooth-Portable.exe` and `WinSmooth-Store.msix`. v1.4.x releases also carry the old names, so v1.3.x can update itself.
 - "Close all apps first" now closes every app before cleaning starts, including tray apps, terminals, editors, Store apps and File Explorer windows. Windows, security, driver, VPN and accessibility programs keep running.
 - You are warned to save your work first, and asked again before an app that keeps a window open is stopped. Choosing No cancels the cleanup.
 - Once all apps are closed, your Temp folder keeps only files from the last hour instead of 24 hours. The 24-hour limit still applies while an installer is running or waiting for a restart.

@@ -52,7 +52,6 @@ try {
     $versionChecks = @(
         @{ File = 'app.manifest'; Pattern = "version=`"$([regex]::Escape($msixVersion))`"" },
         @{ File = 'msix\Package.appxmanifest'; Pattern = "Version=`"$([regex]::Escape($msixVersion))`"" },
-        @{ File = 'README.md'; Pattern = "WinSmoothPro-$([regex]::Escape($tag))-win-x64-portable\.exe" },
         @{ File = 'CHANGELOG.md'; Pattern = "## \[$([regex]::Escape($version))\]" }
     )
     foreach ($check in $versionChecks) {
@@ -143,8 +142,8 @@ try {
             -o $portableDir
     }
 
-    Copy-Item (Join-Path $liteDir 'WinSmoothPro.exe') (Join-Path $releaseDir "WinSmoothPro-$tag-win-x64-lite.exe") -Force
-    Copy-Item (Join-Path $portableDir 'WinSmoothPro.exe') (Join-Path $releaseDir "WinSmoothPro-$tag-win-x64-portable.exe") -Force
+    Copy-Item (Join-Path $liteDir 'WinSmoothPro.exe') (Join-Path $releaseDir 'WinSmooth-Lite.exe') -Force
+    Copy-Item (Join-Path $portableDir 'WinSmoothPro.exe') (Join-Path $releaseDir 'WinSmooth-Portable.exe') -Force
 
     $makeappx = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe' -ErrorAction SilentlyContinue | Select-Object -Last 1
     if ($makeappx) {
@@ -180,7 +179,7 @@ try {
             (New-Object System.Text.UTF8Encoding($false))
         )
 
-        $msixOut = Join-Path $releaseDir "WinSmoothPro-$tag-win-x64.msix"
+        $msixOut = Join-Path $releaseDir 'WinSmooth-Store.msix'
         Invoke-Checked "Packing MSIX ($msixOut)..." {
             & $makeappx.FullName pack /d $msixStage /p $msixOut /o
         }
