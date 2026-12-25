@@ -44,11 +44,16 @@ public static class UpdateManifest
         string? sha256 = file.GetProperty("sha256").GetString();
         long size = file.GetProperty("size").GetInt64();
 
-        if (name != $"WinSmoothPro-v{version}-win-x64-{edition}.exe" || sha256 is not { Length: 64 } || size <= 0 || size > MaxDownloadBytes)
+        if (name is null || !IsExpectedName(name, version, edition) || sha256 is not { Length: 64 } || size <= 0 || size > MaxDownloadBytes)
         {
             throw new InvalidDataException("The update list entry is not valid.");
         }
 
         return new UpdateInfo(version, name, sha256, size);
     }
+
+    // v1.4.x releases list the long name, because v1.3.x accepts nothing else. Later releases list the short one.
+    private static bool IsExpectedName(string name, Version version, string edition) =>
+        name.Equals($"WinSmooth-{edition}.exe", StringComparison.OrdinalIgnoreCase) ||
+        name == $"WinSmoothPro-v{version}-win-x64-{edition}.exe";
 }

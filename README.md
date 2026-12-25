@@ -33,12 +33,12 @@
 ### GitHub Releases
 
 1. Download from the [Latest Release](https://github.com/Vorpilo/WinSmoothPro/releases/latest):
-   - `WinSmoothPro-v1.3.1-win-x64-portable.exe` — self-contained `.NET 10` EXE (no runtime required)
-   - `WinSmoothPro-v1.3.1-win-x64-lite.exe` — compact EXE (requires `.NET 10` Desktop Runtime)
-   - `WinSmoothPro-v1.3.1-win-x64.msix` — Microsoft Store MSIX package
+   - `WinSmooth-Portable.exe` — self-contained `.NET 10` EXE (no runtime required)
+   - `WinSmooth-Lite.exe` — compact EXE (requires `.NET 10` Desktop Runtime)
+   - `WinSmooth-Store.msix` — package for the Microsoft Store
 2. *(Optional)* Verify SHA-256 against `SHA256SUMS.txt`:
    ```powershell
-   .\samples\verify-checksum.ps1 -ExePath ".\WinSmoothPro-v1.3.1-win-x64-portable.exe" -ChecksumFile ".\SHA256SUMS.txt"
+   .\samples\verify-checksum.ps1 -ExePath ".\WinSmooth-Portable.exe" -ChecksumFile ".\SHA256SUMS.txt"
    ```
 
 ## Requirements
