@@ -1,23 +1,29 @@
 version: 2
 updates:
+  # GitHub sends no security alerts for actions that are pinned to a commit,
+  # so new versions are suggested once a month, after a month in use.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    cooldown:
+      default-days: 30
+    groups:
+      actions:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
       - "ci"
 
+  # Packages only get security fixes. A limit of 0 turns the other updates off.
   - package-ecosystem: "nuget"
     directories:
       - "/"
       - "/tests"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
       - "dotnet"
